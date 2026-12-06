@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#059669">
   <link rel="manifest" href="/manifest.json">
   <title>Bouskoura Market - Achat, Vente, Restos & Épicerie Hyperlocaux à Bouskoura</title>
@@ -11,33 +11,33 @@
   <link rel="stylesheet" href="/css/style.css">
   <script src="/socket.io/socket.io.js"></script>
 </head>
-<body class="bg-slate-50 flex flex-col min-h-screen text-slate-800">
+<body class="bg-slate-50 flex flex-col min-h-screen text-slate-800 overflow-x-hidden">
 
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm w-full">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between">
       <a href="/" class="flex items-center space-x-2 shrink-0">
-        <img src="/images/logo.jpg" alt="Bouskoura Market Logo" class="w-10 h-10 object-contain">
+        <img src="/images/logo.jpg" alt="Bouskoura Market Logo" class="w-9 h-9 sm:w-10 sm:h-10 object-contain">
         <div class="hidden sm:block">
           <span class="font-extrabold text-xl tracking-tight text-slate-900" data-i18n="site_title">Bouskoura Market</span>
           <span class="text-[10px] block font-semibold text-emerald-600 -mt-1 uppercase tracking-wider">Bouskoura, Maroc 🇲🇦</span>
         </div>
       </a>
 
-      <div class="flex items-center gap-2 sm:gap-3 flex-nowrap">
-        <button id="floatingCartBtn" onclick="openCartDrawer()" class="hidden flex items-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold px-3 py-1.5 rounded-xl text-xs transition relative">
-          <i class="fa-solid fa-cart-shopping me-1.5 text-emerald-600 text-sm"></i>
-          <span data-i18n="cart_title">Panier</span>
-          <span id="cartBadgeCount" class="bg-emerald-600 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1.5">0</span>
+      <div class="flex items-center gap-1.5 sm:gap-3 flex-nowrap">
+        <button id="floatingCartBtn" onclick="openCartDrawer()" class="hidden flex items-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold px-2.5 py-1.5 rounded-xl text-xs transition relative">
+          <i class="fa-solid fa-cart-shopping me-1 text-emerald-600 text-sm"></i>
+          <span data-i18n="cart_title" class="hidden sm:inline">Panier</span>
+          <span id="cartBadgeCount" class="bg-emerald-600 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1">0</span>
         </button>
 
         <a href="/chat.html" class="flex items-center text-slate-700 hover:text-emerald-600 font-bold px-2.5 py-1.5 rounded-xl text-xs bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap relative">
-          <i class="fa-regular fa-comments text-sm me-1.5 text-emerald-600"></i>
-          <span data-i18n="messages">Messages</span>
+          <i class="fa-regular fa-comments text-sm me-1 text-emerald-600"></i>
+          <span data-i18n="messages" class="hidden sm:inline">Messages</span>
           <span id="msgBadgeCount" class="hidden bg-red-500 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1">0</span>
         </a>
 
-        <div id="authNavContainer" class="flex items-center gap-2 flex-nowrap"></div>
+        <div id="authNavContainer" class="flex items-center gap-1.5 sm:gap-2 flex-nowrap"></div>
 
         <button id="langToggleBtn" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition text-slate-700 whitespace-nowrap flex items-center" title="Changer de langue / تغيير اللغة">
           <i class="fa-solid fa-globe text-emerald-600 me-1"></i>
@@ -48,42 +48,43 @@
   </header>
 
   <!-- Hero & Marketplace Tabs -->
-  <div class="bg-gradient-to-b from-emerald-800 to-teal-900 text-white py-10 px-4">
-    <div class="max-w-4xl mx-auto text-center space-y-4">
-      <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight" data-i18n="tagline">Le marché & boutiques hyperlocaux de Bouskoura</h1>
-      <p class="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto" data-i18n="sub_tagline">Découvrez les offres des habitants et commerçants de votre quartier à Bouskoura</p>
+  <div class="bg-gradient-to-b from-emerald-800 to-teal-900 text-white py-8 sm:py-10 px-3 sm:px-4 w-full">
+    <div class="max-w-4xl mx-auto text-center space-y-3 sm:space-y-4">
+      <h1 class="text-2xl sm:text-5xl font-black tracking-tight leading-tight" data-i18n="tagline">Le marché & boutiques hyperlocaux de Bouskoura</h1>
+      <p class="text-slate-200 text-xs sm:text-base max-w-2xl mx-auto" data-i18n="sub_tagline">Découvrez les offres des habitants et commerçants de votre quartier à Bouskoura</p>
 
       <!-- 3 Main Dual Commerce Tabs -->
-      <div class="pt-4 flex justify-center gap-2.5 sm:gap-3 flex-wrap">
-        <button id="tabBtn-classifieds" class="bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition border border-emerald-500/50">
+      <div class="pt-2 sm:pt-4 flex justify-center gap-2 sm:gap-3 flex-wrap">
+        <button id="tabBtn-classifieds" class="bg-emerald-600 text-white font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition border border-emerald-500/50">
           <span data-i18n="tab_classifieds">Occasion & Neuf 🏷️</span>
         </button>
-        <button id="tabBtn-food" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+        <button id="tabBtn-food" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
           <span data-i18n="tab_food">Food & Restos 🍔</span>
         </button>
-        <button id="tabBtn-groceries" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+        <button id="tabBtn-groceries" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
           <span data-i18n="tab_groceries">Épicerie & Hanout 🛒</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Search & Quick Filter Pills Bar -->
-  <div class="max-w-7xl mx-auto px-4 -mt-6 z-10 relative">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-4 sm:p-5 space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="lg:col-span-2 relative">
-          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
-          <input type="text" id="searchInput" placeholder="Cherchez un article, un plat ou un commerce..." data-i18n="search_placeholder" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-emerald-600 font-medium">
+  <!-- Search & Quick Filter Pills Bar - Perfectly Mobile Responsive -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 -mt-5 sm:-mt-6 z-10 relative w-full">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-3.5 sm:p-6 space-y-3.5 w-full overflow-hidden">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 w-full">
+        <div class="lg:col-span-2 relative w-full">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-xs sm:text-sm"></i>
+          <input type="text" id="searchInput" placeholder="Cherchez un article, un plat ou un commerce..." data-i18n="search_placeholder" class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-emerald-600 font-medium">
         </div>
 
-        <div>
+        <div class="w-full">
           <select id="categorySelect" data-default="Toutes les catégories" class="category-dropdown w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-600">
             <option value="" data-i18n="all_categories">Toutes les catégories</option>
           </select>
         </div>
 
-        <div>
+        <div class="w-full">
           <select id="neighborhoodSelect" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-600">
             <option value="" data-i18n="all_neighborhoods">Tous les quartiers</option>
             <option value="Ville Verte">Ville Verte</option>
@@ -95,23 +96,23 @@
           </select>
         </div>
 
-        <div class="flex gap-2">
-          <button id="filterBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center justify-center">
+        <div class="flex gap-2 w-full">
+          <button id="filterBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center justify-center min-w-0">
             <i class="fa-solid fa-filter me-1.5"></i> <span data-i18n="filter_btn">Filtrer</span>
           </button>
-          <button id="resetBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold px-3 py-2.5 rounded-xl text-xs transition" title="Réinitialiser les filtres">
+          <button id="resetBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold px-3 py-2.5 rounded-xl text-xs transition shrink-0" title="Réinitialiser les filtres">
             <i class="fa-solid fa-rotate-left"></i>
           </button>
         </div>
       </div>
 
       <!-- Quick Filter Category & Neighborhood Pills Bar -->
-      <div class="pt-2 border-t border-slate-100 flex flex-col gap-2.5">
-        <div id="quickCategoryPills" class="flex overflow-x-auto gap-2.5 pb-1 scrollbar-none">
-          <!-- Rendered dynamically by listing.js with LTR/RTL gap support -->
+      <div class="pt-3 border-t border-slate-100 flex flex-col gap-2.5 w-full overflow-hidden">
+        <div id="quickCategoryPills" class="flex items-center overflow-x-auto gap-2 py-1 scrollbar-none w-full">
+          <!-- Rendered dynamically by listing.js -->
         </div>
 
-        <div id="quickNeighborhoodPills" class="flex overflow-x-auto gap-2.5 pb-1 scrollbar-none">
+        <div id="quickNeighborhoodPills" class="flex items-center overflow-x-auto gap-2 py-1 scrollbar-none w-full">
           <!-- Rendered dynamically by listing.js -->
         </div>
       </div>
@@ -120,15 +121,15 @@
   </div>
 
   <!-- Main Marketplace Workspace -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full space-y-6">
     <div class="flex items-center justify-between border-b border-slate-200 pb-3">
       <div>
-        <h2 class="text-xl font-bold text-slate-900" data-i18n="recent_ads">Annonces & Commerces à Bouskoura</h2>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900" data-i18n="recent_ads">Annonces & Commerces à Bouskoura</h2>
       </div>
-      <span id="listingsCount" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/60">0 annonces</span>
+      <span id="listingsCount" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60">0 annonces</span>
     </div>
 
-    <div id="listingsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+    <div id="listingsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
       <div class="col-span-full text-center py-16">
         <i class="fa-solid fa-spinner fa-spin text-3xl text-emerald-600 mb-3"></i>
         <p class="text-slate-500 text-sm font-medium" data-i18n="loading">Chargement des offres...</p>
