@@ -121,16 +121,17 @@
     </div>
   </div>
 
-  <!-- Main Marketplace Workspace -->
-  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full space-y-6">
+  <!-- Main Marketplace Workspace (2 Cards per line on mobile) -->
+  <main class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full space-y-6">
     <div class="flex items-center justify-between border-b border-slate-200 pb-3">
       <div>
-        <h2 class="text-lg sm:text-xl font-bold text-slate-900" data-i18n="recent_ads">Annonces & Commerces à Bouskoura</h2>
+        <h2 class="text-base sm:text-xl font-bold text-slate-900" data-i18n="recent_ads">Annonces & Commerces à Bouskoura</h2>
       </div>
       <span id="listingsCount" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60">0 annonces</span>
     </div>
 
-    <div id="listingsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+    <!-- 2 Cards per line on mobile (grid-cols-2), 3 on tablet, 4 on desktop -->
+    <div id="listingsGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
       <div class="col-span-full text-center py-16">
         <i class="fa-solid fa-spinner fa-spin text-3xl text-emerald-600 mb-3"></i>
         <p class="text-slate-500 text-sm font-medium" data-i18n="loading">Chargement des offres...</p>

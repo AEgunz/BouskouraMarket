@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Separate Food Categories & Store Handling
+// Listing Page logic, Gallery Slider, Quick Filter Pills, 2-Column Mobile Grid & Store Handling
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -82,7 +82,7 @@ function renderQuickFilterPills() {
   ];
 
   catContainer.innerHTML = catPills.map((pill, idx) => `
-    <button onclick="filterByQuickPill('category', '${pill.id}')" class="quick-pill ${idx === 0 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200'} text-xs font-bold px-3.5 py-1.5 rounded-full transition shrink-0">
+    <button onclick="filterByQuickPill('category', '${pill.id}')" class="quick-pill ${idx === 0 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200'} text-xs font-bold px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full transition shrink-0">
       ${pill.label}
     </button>
   `).join('');
@@ -99,7 +99,7 @@ function renderQuickFilterPills() {
   neighContainer.innerHTML = `
     <span class="text-xs font-bold text-slate-400 py-1 flex items-center shrink-0 me-1"><i class="fa-solid fa-location-dot text-emerald-600 me-1"></i> ${isAr ? 'الحي:' : 'Quartier:'}</span>
     ${neighPills.map((pill, idx) => `
-      <button onclick="filterByQuickPill('neighborhood', '${pill.id}')" class="quick-n-pill ${idx === 0 ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'} text-[11px] font-bold px-3 py-1 rounded-full transition shrink-0">
+      <button onclick="filterByQuickPill('neighborhood', '${pill.id}')" class="quick-n-pill ${idx === 0 ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'} text-[11px] font-bold px-2.5 py-1 rounded-full transition shrink-0">
         ${pill.label}
       </button>
     `).join('')}
@@ -274,7 +274,7 @@ async function loadStoresAndProducts(type, queryParams) {
           <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-200">
             <div class="flex items-center space-x-2 ${currentLang === 'ar' ? 'space-x-reverse' : ''}">
               <span class="text-xl">${type === 'food' ? '🍔' : '🛒'}</span>
-              <h3 class="text-lg font-extrabold text-slate-900">${type === 'food' ? (currentLang === 'ar' ? 'المطاعم والمأكولات في بوسكورة' : 'Commerces & Snacks à Bouskoura') : (currentLang === 'ar' ? 'البقالة والمتاجر المحلية' : 'Épiceries & Boutiques')}</h3>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${type === 'food' ? (currentLang === 'ar' ? 'المطاعم والمأكولات في بوسكورة' : 'Commerces & Snacks à Bouskoura') : (currentLang === 'ar' ? 'البقالة والمتاجر المحلية' : 'Épiceries & Boutiques')}</h3>
             </div>
             ${stores.length > 4 ? `
               <span class="text-xs font-semibold text-emerald-600 flex items-center">
@@ -287,7 +287,7 @@ async function loadStoresAndProducts(type, queryParams) {
           ` : `
             <div class="flex overflow-x-auto space-x-4 ${currentLang === 'ar' ? 'space-x-reverse' : ''} pb-4 snap-x scroll-smooth border-b border-slate-100">
               ${stores.map(store => `
-                <div class="w-[280px] sm:w-[300px] lg:w-[calc(25%-12px)] shrink-0 snap-start">
+                <div class="w-[240px] sm:w-[300px] lg:w-[calc(25%-12px)] shrink-0 snap-start">
                   ${renderStoreCard(store)}
                 </div>
               `).join('')}
@@ -298,63 +298,63 @@ async function loadStoresAndProducts(type, queryParams) {
 
       const isAr = currentLang === 'ar';
 
-      // SECTION 2: DISHES & PRODUCTS BELOW STORES WITH SEPARATE FOOD CATEGORIES FILTER BAR
+      // SECTION 2: DISHES & PRODUCTS BELOW STORES WITH 2-COLUMN MOBILE GRID
       html += `
-        <div class="col-span-full mt-4">
+        <div class="col-span-full mt-2">
           <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''} mb-3 pb-2 border-b border-slate-200">
             <span class="text-xl">${type === 'food' ? '🍕' : '📦'}</span>
-            <h3 class="text-lg font-extrabold text-slate-900">${type === 'food' ? (isAr ? 'قائمة الوجبات والطلب المباشر' : 'Plats au Menu & Commandes Directes') : (isAr ? 'المنتجات المتاحة للتوصيل' : 'Produits Disponibles au Panier')}</h3>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${type === 'food' ? (isAr ? 'قائمة الوجبات والطلب المباشر' : 'Plats au Menu & Commandes Directes') : (isAr ? 'المنتجات المتاحة للتوصيل' : 'Produits Disponibles au Panier')}</h3>
           </div>
 
           ${type === 'food' ? `
             <!-- SEPARATE Food Categories Quick Filter Chips -->
             <div class="flex overflow-x-auto space-x-2 ${isAr ? 'space-x-reverse' : ''} pb-3 mb-4 scrollbar-none">
-              <button onclick="filterFoodDishesByCategory('')" class="food-cat-pill bg-emerald-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full transition shrink-0 shadow-sm">
+              <button onclick="filterFoodDishesByCategory('')" class="food-cat-pill bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-full transition shrink-0 shadow-sm">
                 ${isAr ? '✨ كل الوجبات' : '✨ Tous les Plats'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Pizzas')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Pizzas')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🍕 ${isAr ? 'بيتزا' : 'Pizzas'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Burgers')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Burgers')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🍔 ${isAr ? 'برغر' : 'Burgers'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Tacos')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Tacos')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🌮 ${isAr ? 'طاكوس' : 'Tacos'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Sandwiches')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Sandwiches')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🥪 ${isAr ? 'ساندويتشات' : 'Sandwiches'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Paninis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Paninis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🥖 ${isAr ? 'بانيني' : 'Paninis'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Grillades')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Grillades')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🥩 ${isAr ? 'مشويات' : 'Grillades'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Plats Marocains')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Plats Marocains')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🍲 ${isAr ? 'طواجن وأطباق مغربية' : 'Plats Marocains'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Sushis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Sushis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🍣 ${isAr ? 'سوشي' : 'Sushis'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Crêpes')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Crêpes')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🥞 ${isAr ? 'كريب' : 'Crêpes'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Gaufres')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Gaufres')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🧇 ${isAr ? 'وافل' : 'Gaufres'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Petit Déjeuner')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Petit Déjeuner')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🍳 ${isAr ? 'فطور الصباح' : 'Petit Déjeuner'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Boissons')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Boissons')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🥤 ${isAr ? 'مشروبات وعصائر' : 'Boissons & Jus'}
               </button>
-              <button onclick="filterFoodDishesByCategory('Desserts')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+              <button onclick="filterFoodDishesByCategory('Desserts')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-full transition border border-slate-200 shrink-0">
                 🍰 ${isAr ? 'حلويات ومثلجات' : 'Desserts & Glaces'}
               </button>
             </div>
           ` : ''}
 
-          <div id="foodDishesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div id="foodDishesGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
             ${filteredProducts.map(prod => renderFoodProductCard(prod)).join('')}
           </div>
         </div>
@@ -378,34 +378,34 @@ function renderStoreCard(store) {
     <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col group h-full">
       <div class="relative aspect-[16/9] bg-slate-100 overflow-hidden">
         <img src="${logo}" alt="${store.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-        <span class="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-sm">
+        <span class="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-semibold px-2 py-0.5 rounded-full shadow-sm">
           ${isFood ? (isAr ? '🍔 مطاعم ومأكولات' : '🍔 Resto & Fast Food') : (isAr ? '🛒 بقالة ومواد غذائية' : '🛒 Épicerie / Hanout')}
         </span>
         ${store.is_verified ? `
-          <span class="absolute top-2 right-2 bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded font-bold flex items-center">
+          <span class="absolute top-2 right-2 bg-emerald-600 text-white text-[9px] px-1.5 py-0.5 rounded font-bold flex items-center">
             <i class="fa-solid fa-circle-check me-1"></i> ${t('verified')}
           </span>
         ` : ''}
       </div>
 
-      <div class="p-4 flex-1 flex flex-col justify-between">
+      <div class="p-3 sm:p-4 flex-1 flex flex-col justify-between">
         <div>
-          <h3 class="font-bold text-slate-900 text-base hover:text-emerald-600 transition mb-1 line-clamp-1">
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base hover:text-emerald-600 transition mb-1 line-clamp-1">
             <a href="/store.html?id=${store.id}">${store.name}</a>
           </h3>
-          <p class="text-[11px] text-slate-500 line-clamp-2 mb-2">${store.description || 'Commerce local à Bouskoura'}</p>
+          <p class="text-[10px] sm:text-[11px] text-slate-500 line-clamp-2 mb-2">${store.description || 'Commerce local à Bouskoura'}</p>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] sm:text-[11px]">
           <span class="text-slate-600 font-medium truncate">
             <i class="fa-solid fa-location-dot text-emerald-600 me-1"></i> ${store.neighborhood}
           </span>
-          <span class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded">
+          <span class="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded">
             ${isAr ? 'التوصيل:' : 'Livraison:'} ${parseFloat(store.delivery_fee).toFixed(0)} ${curr}
           </span>
         </div>
 
-        <a href="/store.html?id=${store.id}" class="mt-3 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs text-center transition flex items-center justify-center space-x-1">
+        <a href="/store.html?id=${store.id}" class="mt-2.5 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 sm:py-2 rounded-xl text-xs text-center transition flex items-center justify-center space-x-1">
           <i class="fa-solid fa-utensils me-1"></i>
           <span>${t('view_menu')}</span>
         </a>
@@ -414,6 +414,7 @@ function renderStoreCard(store) {
   `;
 }
 
+// 2 CARDS PER LINE ON MOBILE PHONES
 function renderFoodProductCard(item) {
   let imagesArr = [];
   try {
@@ -425,32 +426,26 @@ function renderFoodProductCard(item) {
   const curr = getCurrencySymbol();
 
   return `
-    <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between group p-4">
+    <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between group p-2.5 sm:p-4">
       <div>
-        <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 mb-3">
+        <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 mb-2">
           <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-          <span class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
-            <i class="fa-solid fa-location-dot me-1 text-emerald-400"></i> ${item.neighborhood}
+          <span class="absolute bottom-1.5 right-1.5 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md truncate max-w-[90%]">
+            <i class="fa-solid fa-location-dot me-0.5 text-emerald-400"></i> ${item.neighborhood}
           </span>
         </div>
 
-        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block mb-1">${item.store_name || 'Commerce Bouskoura'}</span>
-        <h3 class="font-bold text-slate-800 text-sm line-clamp-1 hover:text-emerald-600 transition">
+        <span class="text-[9px] sm:text-[10px] font-bold text-emerald-600 uppercase tracking-wider block mb-0.5 truncate">${item.store_name || 'Commerce Bouskoura'}</span>
+        <h3 class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-1 hover:text-emerald-600 transition leading-snug">
           <a href="/ad-details.html?id=${item.id}">${item.title}</a>
         </h3>
-        <p class="text-xs text-slate-500 line-clamp-2 mt-1 mb-3">${item.description}</p>
-
-        ${item.options && item.options.length > 0 ? `
-          <div class="flex flex-wrap gap-1 mb-3">
-            ${item.options.map(opt => `<span class="bg-amber-50 text-amber-800 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-amber-200/60">+ ${opt.name}</span>`).join('')}
-          </div>
-        ` : ''}
+        <p class="text-[10px] sm:text-xs text-slate-500 line-clamp-1 mt-0.5 mb-2">${item.description}</p>
       </div>
 
-      <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-        <span class="text-base font-extrabold text-emerald-600">${parseFloat(item.price).toLocaleString()} <span class="text-xs font-semibold">${curr}</span></span>
-        <button onclick="addFoodProductToCart(${item.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-sm transition flex items-center space-x-1">
-          <i class="fa-solid fa-cart-shopping me-1"></i> ${t('add_to_cart')}
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-xs sm:text-base font-extrabold text-emerald-600">${parseFloat(item.price).toLocaleString()} <span class="text-[9px] sm:text-xs font-semibold">${curr}</span></span>
+        <button onclick="addFoodProductToCart(${item.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2 py-1.5 sm:px-3 sm:py-2 rounded-xl shadow-sm transition flex items-center">
+          <i class="fa-solid fa-cart-shopping me-1"></i> <span class="hidden sm:inline">${t('add_to_cart')}</span><span class="sm:hidden">+</span>
         </button>
       </div>
     </div>
@@ -470,6 +465,7 @@ function addFoodProductToCart(productId) {
   addToCart(storeObj, prod);
 }
 
+// 2 CARDS PER LINE ON MOBILE PHONES
 function renderListingCard(item) {
   let imagesArr = [];
   try {
@@ -486,40 +482,40 @@ function renderListingCard(item) {
   const curr = getCurrencySymbol();
 
   return `
-    <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition border border-slate-200/80 overflow-hidden flex flex-col group">
-      <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+    <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition border border-slate-200/80 overflow-hidden flex flex-col group p-2 sm:p-4">
+      <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden rounded-lg">
         <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
 
-        <span class="absolute top-3 left-3 ${conditionBadgeClass} text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">
+        <span class="absolute top-1.5 left-1.5 ${conditionBadgeClass} text-[9px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md shadow-xs">
           ${conditionText}
         </span>
 
-        <span class="absolute top-3 right-3 ${isOnline ? 'bg-emerald-600/90 text-white' : 'bg-slate-900/60 text-slate-200'} backdrop-blur-sm text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center">
+        <span class="absolute top-1.5 right-1.5 ${isOnline ? 'bg-emerald-600/90 text-white' : 'bg-slate-900/60 text-slate-200'} backdrop-blur-sm text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-xs flex items-center">
           <span class="w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-300 animate-pulse' : 'bg-slate-400'} me-1"></span>
-          ${isOnline ? (currentLang === 'ar' ? 'متصل الآن' : 'En ligne') : (currentLang === 'ar' ? 'غير متصل' : 'Hors ligne')}
+          ${isOnline ? (currentLang === 'ar' ? 'متصل' : 'En ligne') : (currentLang === 'ar' ? 'غير متصل' : 'Hors ligne')}
         </span>
 
-        <span class="absolute bottom-3 right-3 bg-slate-900/75 backdrop-blur-sm text-white text-xs px-2.5 py-1 rounded-md">
-          <i class="fa-solid fa-location-dot text-emerald-400 me-1"></i>${item.neighborhood}
+        <span class="absolute bottom-1.5 right-1.5 bg-slate-900/75 backdrop-blur-sm text-white text-[8px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md truncate max-w-[90%]">
+          <i class="fa-solid fa-location-dot text-emerald-400 me-0.5"></i>${item.neighborhood}
         </span>
       </div>
 
-      <div class="p-4 flex-1 flex flex-col justify-between">
+      <div class="pt-2 flex-1 flex flex-col justify-between">
         <div>
-          <div class="text-xs font-medium text-emerald-600 mb-1 flex items-center">
-            <i class="fa-solid ${item.category_icon || 'fa-tag'} me-1.5"></i> ${categoryName}
+          <div class="text-[9px] sm:text-xs font-medium text-emerald-600 mb-0.5 flex items-center truncate">
+            <i class="fa-solid ${item.category_icon || 'fa-tag'} me-1"></i> ${categoryName}
           </div>
-          <h3 class="font-semibold text-slate-800 text-base line-clamp-2 hover:text-emerald-600 transition">
+          <h3 class="font-bold text-slate-800 text-xs sm:text-base line-clamp-2 hover:text-emerald-600 transition leading-snug">
             <a href="/ad-details.html?id=${item.id}">${item.title}</a>
           </h3>
         </div>
 
-        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-          <div class="text-lg font-bold text-slate-900">
-            ${parseFloat(item.price).toLocaleString()} <span class="text-xs font-semibold text-emerald-600">${curr}</span>
+        <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
+          <div class="text-xs sm:text-lg font-extrabold text-slate-900">
+            ${parseFloat(item.price).toLocaleString()} <span class="text-[9px] sm:text-xs font-semibold text-emerald-600">${curr}</span>
           </div>
-          <a href="/ad-details.html?id=${item.id}" class="text-xs font-medium text-slate-600 hover:text-emerald-600 bg-slate-100 hover:bg-emerald-50 px-3 py-1.5 rounded-lg transition">
-            ${t('see_offer')} <i class="fa-solid fa-arrow-right ms-1"></i>
+          <a href="/ad-details.html?id=${item.id}" class="text-[10px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-1 rounded-lg transition whitespace-nowrap">
+            ${t('see_offer')}
           </a>
         </div>
       </div>
