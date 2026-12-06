@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#059669">
+  <link rel="manifest" href="/manifest.json">
   <title>Bouskoura Market - Achat, Vente, Restos & Épicerie Hyperlocaux à Bouskoura</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -52,7 +54,7 @@
       <p class="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto" data-i18n="sub_tagline">Découvrez les offres des habitants et commerçants de votre quartier à Bouskoura</p>
 
       <!-- 3 Main Dual Commerce Tabs -->
-      <div class="pt-4 flex justify-center gap-2 sm:gap-3">
+      <div class="pt-4 flex justify-center gap-2.5 sm:gap-3 flex-wrap">
         <button id="tabBtn-classifieds" class="bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition border border-emerald-500/50">
           <span data-i18n="tab_classifieds">Occasion & Neuf 🏷️</span>
         </button>
@@ -103,13 +105,13 @@
         </div>
       </div>
 
-      <!-- Quick Filter Category & Neighborhood Pills Bar with gap-2 -->
-      <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
-        <div id="quickCategoryPills" class="flex overflow-x-auto gap-2 pb-1 scrollbar-none">
+      <!-- Quick Filter Category & Neighborhood Pills Bar -->
+      <div class="pt-2 border-t border-slate-100 flex flex-col gap-2.5">
+        <div id="quickCategoryPills" class="flex overflow-x-auto gap-2.5 pb-1 scrollbar-none">
           <!-- Rendered dynamically by listing.js with LTR/RTL gap support -->
         </div>
 
-        <div id="quickNeighborhoodPills" class="flex overflow-x-auto gap-2 pb-1 scrollbar-none">
+        <div id="quickNeighborhoodPills" class="flex overflow-x-auto gap-2.5 pb-1 scrollbar-none">
           <!-- Rendered dynamically by listing.js -->
         </div>
       </div>

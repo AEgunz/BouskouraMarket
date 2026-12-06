@@ -1,4 +1,4 @@
-// Main JavaScript Utility, i18n, Cart System, Currency Formatting, Arabic Translation & Global Modals
+// Main JavaScript Utility, i18n, Cart System, PWA Integration & Mobile Bottom Navigation
 
 const translations = {
   fr: {
@@ -43,7 +43,6 @@ const translations = {
     recent_ads: "Annonces & Commerces à Bouskoura",
     sub_tagline: "Découvrez les offres des habitants et commerçants de votre quartier",
 
-    // Report Modal i18n
     report_title: "Signaler à la Modération",
     report_reason_label: "Motif du signalement *",
     report_r1: "⚠️ Arnaque ou Prix Suspect",
@@ -56,7 +55,6 @@ const translations = {
     report_submit: "Transmettre",
     cancel: "Annuler",
 
-    // Product Options Modal i18n
     customize_title: "Personnaliser votre Plat / Produit",
     choose_extras: "Choisissez vos Suppléments & Sauces :",
     free: "Gratuit"
@@ -103,7 +101,6 @@ const translations = {
     recent_ads: "إعلانات ومتاجر بوسكورة",
     sub_tagline: "اكتشف عروض السكان والمتاجر في حيك ببوسكورة",
 
-    // Report Modal i18n
     report_title: "الإبلاغ للمشرفين",
     report_reason_label: "سبب الإبلاغ *",
     report_r1: "⚠️ احتيال أو سعر مشبوه",
@@ -116,7 +113,6 @@ const translations = {
     report_submit: "إرسال الإبلاغ",
     cancel: "إلغاء",
 
-    // Product Options Modal i18n
     customize_title: "تخصيص الوجبة / المنتج",
     choose_extras: "اختر الإضافات والصلصات :",
     free: "مجاناً"
@@ -134,6 +130,7 @@ try {
 let cart = JSON.parse(localStorage.getItem('bouskoura_cart') || '{"store": null, "items": []}');
 let globalSocket = null;
 let currentReportTarget = { listingId: null, userId: null };
+let deferredPwaPrompt = null;
 
 function getCurrencySymbol() {
   return currentLang === 'ar' ? 'د.م.' : 'DH';
@@ -149,6 +146,7 @@ function setLanguage(lang) {
   document.body.classList.toggle('lang-ar', lang === 'ar');
   document.dir = lang === 'ar' ? 'rtl' : 'ltr';
   updateDOMTranslations();
+  renderMobileBottomNav();
   window.dispatchEvent(new CustomEvent('langChanged', { detail: lang }));
 }
 
@@ -188,6 +186,7 @@ async function checkAuthStatus() {
     }
   } catch (err) {}
   updateNavbarUI();
+  renderMobileBottomNav();
 }
 
 function updateNavbarUI() {
@@ -267,7 +266,98 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// GLOBAL REPORT MODAL POPUP (FULL ARABIC / FRENCH I18N)
+// MOBILE BOTTOM NAVIGATION BAR INJECTION (LIKE A NATIVE APP)
+function renderMobileBottomNav() {
+  let nav = document.getElementById('mobileBottomNavBar');
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'mobileBottomNavBar';
+    nav.className = 'sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-2xl h-16 flex items-center justify-around px-2 text-slate-600';
+    document.body.appendChild(nav);
+    document.body.classList.add('pb-16'); // Add bottom padding to body for smooth scrolling
+  }
+
+  const isAr = currentLang === 'ar';
+  const cartCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+
+  nav.innerHTML = `
+    <a href="/" class="flex flex-col items-center justify-center w-full py-1 text-[10px] font-bold ${window.location.pathname === '/' ? 'text-emerald-600' : 'hover:text-emerald-600'} transition">
+      <i class="fa-solid fa-house text-lg mb-0.5"></i>
+      <span>${isAr ? 'الرئيسية' : 'Accueil'}</span>
+    </a>
+
+    <a href="/chat.html" class="flex flex-col items-center justify-center w-full py-1 text-[10px] font-bold ${window.location.pathname.includes('chat') ? 'text-emerald-600' : 'hover:text-emerald-600'} transition relative">
+      <i class="fa-regular fa-comments text-lg mb-0.5"></i>
+      <span>${isAr ? 'الرسائل' : 'Messages'}</span>
+      <span id="mobileMsgBadge" class="hidden absolute top-1 right-5 bg-red-500 text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center">0</span>
+    </a>
+
+    <a href="/post-ad.html" class="flex flex-col items-center justify-center -mt-5 bg-emerald-600 text-white w-12 h-12 rounded-full shadow-lg hover:bg-emerald-700 transition shrink-0">
+      <i class="fa-solid fa-plus text-xl"></i>
+    </a>
+
+    <button onclick="openCartDrawer()" class="flex flex-col items-center justify-center w-full py-1 text-[10px] font-bold hover:text-emerald-600 transition relative">
+      <i class="fa-solid fa-cart-shopping text-lg mb-0.5"></i>
+      <span>${isAr ? 'السلة' : 'Panier'}</span>
+      ${cartCount > 0 ? `<span class="absolute top-1 right-5 bg-emerald-600 text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${cartCount}</span>` : ''}
+    </button>
+
+    <a href="${currentUser ? '/my-ads.html' : '/login.html'}" class="flex flex-col items-center justify-center w-full py-1 text-[10px] font-bold ${window.location.pathname.includes('my-ads') ? 'text-emerald-600' : 'hover:text-emerald-600'} transition">
+      <i class="fa-solid fa-circle-user text-lg mb-0.5"></i>
+      <span>${currentUser ? (isAr ? 'حسابي' : 'Compte') : (isAr ? 'دخول' : 'Connexion')}</span>
+    </a>
+  `;
+}
+
+// REGISTER SERVICE WORKER & PWA INSTALL PROMPT
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => console.error('Service Worker Registration Error:', err));
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  showPwaInstallBanner();
+});
+
+function showPwaInstallBanner() {
+  if (document.getElementById('pwaInstallBanner')) return;
+
+  const banner = document.createElement('div');
+  banner.id = 'pwaInstallBanner';
+  banner.className = 'fixed top-3 left-3 right-3 z-50 bg-slate-900 text-white p-3.5 rounded-2xl shadow-2xl flex items-center justify-between border border-slate-700 fade-in';
+  banner.innerHTML = `
+    <div class="flex items-center space-x-3 ${currentLang === 'ar' ? 'space-x-reverse text-right' : 'text-left'}">
+      <img src="/images/logo.jpg" class="w-10 h-10 rounded-xl object-contain bg-white p-0.5 shrink-0">
+      <div>
+        <h4 class="font-bold text-xs text-white">${currentLang === 'ar' ? 'تطبيق سوق بوسكورة' : 'Application Bouskoura Market'}</h4>
+        <p class="text-[10px] text-slate-300">${currentLang === 'ar' ? 'تثبيت التطبيق على هاتفك للوصول السريع' : 'Installez l\'app sur votre téléphone !'}</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-2 ${currentLang === 'ar' ? 'space-x-reverse' : ''}">
+      <button onclick="installPwaApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow transition whitespace-nowrap">
+        ${currentLang === 'ar' ? 'تثبيت' : 'Installer'}
+      </button>
+      <button onclick="this.parentElement.parentElement.remove()" class="text-slate-400 hover:text-white font-bold text-lg px-1.5">&times;</button>
+    </div>
+  `;
+  document.body.appendChild(banner);
+}
+
+function installPwaApp() {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    deferredPwaPrompt.userChoice.then(() => {
+      deferredPwaPrompt = null;
+      const banner = document.getElementById('pwaInstallBanner');
+      if (banner) banner.remove();
+    });
+  }
+}
+
+// GLOBAL REPORT MODAL POPUP
 function openGlobalReportModal(listingId, userId) {
   if (!currentUser) {
     showAlert(currentLang === 'ar' ? 'يرجى تسجيل الدخول للإبلاغ.' : 'Veuillez vous connecter pour signaler.', 'error');
@@ -277,7 +367,6 @@ function openGlobalReportModal(listingId, userId) {
 
   currentReportTarget = { listingId, userId };
 
-  // Remove previous modal if language changed
   const existingModal = document.getElementById('reportModal');
   if (existingModal) existingModal.remove();
 
@@ -403,6 +492,8 @@ async function fetchUnreadMessageCount() {
 
 function updateUnreadMessageBadge(count) {
   const badge = document.getElementById('msgBadgeCount');
+  const mobileBadge = document.getElementById('mobileMsgBadge');
+
   if (badge) {
     if (count > 0) {
       badge.textContent = count;
@@ -411,14 +502,31 @@ function updateUnreadMessageBadge(count) {
       badge.classList.add('hidden');
     }
   }
+
+  if (mobileBadge) {
+    if (count > 0) {
+      mobileBadge.textContent = count;
+      mobileBadge.classList.remove('hidden');
+    } else {
+      mobileBadge.classList.add('hidden');
+    }
+  }
 }
 
 function incrementUnreadBadge() {
   const badge = document.getElementById('msgBadgeCount');
+  const mobileBadge = document.getElementById('mobileMsgBadge');
+
   if (badge) {
     const current = parseInt(badge.textContent || '0');
     badge.textContent = current + 1;
     badge.classList.remove('hidden');
+  }
+
+  if (mobileBadge) {
+    const current = parseInt(mobileBadge.textContent || '0');
+    mobileBadge.textContent = current + 1;
+    mobileBadge.classList.remove('hidden');
   }
 }
 
@@ -589,6 +697,7 @@ function executeAddToCart(store, item, selectedOpts = []) {
   saveCart();
   showAlert(`${item.title}${optTitle} ${currentLang === 'ar' ? 'تمت إضافته إلى السلة!' : 'ajouté au panier !'}`, 'success');
   updateCartBadge();
+  renderMobileBottomNav();
   openCartDrawer();
 }
 
@@ -675,6 +784,7 @@ function removeFromCart(itemId) {
   if (cart.items.length === 0) cart.store = null;
   saveCart();
   updateCartBadge();
+  renderMobileBottomNav();
   renderCartDrawer();
 }
 
@@ -687,6 +797,7 @@ function updateCartQuantity(itemId, delta) {
     } else {
       saveCart();
       updateCartBadge();
+      renderMobileBottomNav();
       renderCartDrawer();
     }
   }
@@ -821,6 +932,7 @@ async function submitDeliveryOrder() {
       cart = { store: null, items: [] };
       saveCart();
       updateCartBadge();
+      renderMobileBottomNav();
       closeCartDrawer();
     } else {
       showAlert(data.message, 'error');
@@ -847,7 +959,7 @@ function showAlert(message, type = 'success') {
 function createToastContainer() {
   const container = document.createElement('div');
   container.id = 'toastContainer';
-  container.className = 'fixed bottom-5 right-5 z-50 flex flex-col space-y-2 max-w-md w-full px-4';
+  container.className = 'fixed bottom-16 right-5 z-50 flex flex-col space-y-2 max-w-md w-full px-4';
   document.body.appendChild(container);
   return container;
 }
@@ -857,6 +969,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setLanguage(currentLang);
   checkAuthStatus();
   updateCartBadge();
+  renderMobileBottomNav();
 
   const langBtn = document.getElementById('langToggleBtn');
   if (langBtn) {
