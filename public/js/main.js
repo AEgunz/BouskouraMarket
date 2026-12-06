@@ -266,7 +266,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// MOBILE BOTTOM NAVIGATION BAR INJECTION (LIKE A NATIVE APP)
+// MOBILE BOTTOM NAVIGATION BAR INJECTION
 function renderMobileBottomNav() {
   let nav = document.getElementById('mobileBottomNavBar');
   if (!nav) {
@@ -299,7 +299,7 @@ function renderMobileBottomNav() {
     <button onclick="openCartDrawer()" class="flex flex-col items-center justify-center w-full py-1 text-[10px] font-bold hover:text-emerald-600 transition relative">
       <i class="fa-solid fa-cart-shopping text-lg mb-0.5"></i>
       <span>${isAr ? 'السلة' : 'Panier'}</span>
-      ${cartCount > 0 ? `<span class="absolute top-1 right-5 bg-emerald-600 text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${cartCount}</span>` : ''}
+      ${cartCount > 0 ? `<span class="absolute top-1 right-5 bg-emerald-600 text-white font-extrabold text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center animate-bounce">${cartCount}</span>` : ''}
     </button>
 
     <a href="${currentUser ? '/my-ads.html' : '/login.html'}" class="flex flex-col items-center justify-center w-full py-1 text-[10px] font-bold ${window.location.pathname.includes('my-ads') ? 'text-emerald-600' : 'hover:text-emerald-600'} transition">
@@ -666,6 +666,7 @@ function createProductOptionsModalElement() {
   return modalDiv;
 }
 
+// EXECUTE ADD TO CART WITHOUT REDIRECTING / WITHOUT OPENING DRAWER
 function executeAddToCart(store, item, selectedOpts = []) {
   if (cart.store && cart.store.id !== store.id) {
     cart = { store: store, items: [] };
@@ -695,10 +696,14 @@ function executeAddToCart(store, item, selectedOpts = []) {
   }
 
   saveCart();
-  showAlert(`${item.title}${optTitle} ${currentLang === 'ar' ? 'تمت إضافته إلى السلة!' : 'ajouté au panier !'}`, 'success');
   updateCartBadge();
   renderMobileBottomNav();
-  openCartDrawer();
+
+  const successMsg = currentLang === 'ar'
+    ? `🛒 تمت إضافة "${item.title}" إلى السلة بنجاح!`
+    : `🛒 "${item.title}" a été ajouté au panier !`;
+
+  showAlert(successMsg, 'success');
 }
 
 function openCartDrawer() {
@@ -808,13 +813,24 @@ function saveCart() {
 }
 
 function updateCartBadge() {
-  const badge = document.getElementById('msgBadgeCount');
+  const badge = document.getElementById('cartBadgeCount');
   const cartBtn = document.getElementById('floatingCartBtn');
   const totalCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
 
+  if (badge) {
+    badge.textContent = totalCount;
+    if (totalCount > 0) badge.classList.remove('hidden');
+    else badge.classList.add('hidden');
+  }
+
   if (cartBtn) {
-    if (totalCount > 0) cartBtn.classList.remove('hidden');
-    else cartBtn.classList.add('hidden');
+    if (totalCount > 0) {
+      cartBtn.classList.remove('hidden');
+      cartBtn.classList.add('flex');
+    } else {
+      cartBtn.classList.add('hidden');
+      cartBtn.classList.remove('flex');
+    }
   }
 }
 
