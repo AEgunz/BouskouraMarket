@@ -195,7 +195,7 @@ function updateNavbarUI() {
 
   if (currentUser) {
     authNav.innerHTML = `
-      <a href="/post-ad.html" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center space-x-1 transition shadow-sm whitespace-nowrap">
+      <a href="/post-ad.html" class="hidden sm:flex bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs items-center space-x-1 transition shadow-sm whitespace-nowrap">
         <i class="fa-solid fa-plus me-1"></i> <span data-i18n="post_ad">${t('post_ad')}</span>
       </a>
 
@@ -274,7 +274,7 @@ function renderMobileBottomNav() {
     nav.id = 'mobileBottomNavBar';
     nav.className = 'sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-2xl h-16 flex items-center justify-around px-2 text-slate-600';
     document.body.appendChild(nav);
-    document.body.classList.add('pb-16'); // Add bottom padding to body for smooth scrolling
+    document.body.classList.add('pb-16');
   }
 
   const isAr = currentLang === 'ar';
@@ -808,11 +808,10 @@ function saveCart() {
 }
 
 function updateCartBadge() {
-  const badge = document.getElementById('cartBadgeCount');
+  const badge = document.getElementById('msgBadgeCount');
   const cartBtn = document.getElementById('floatingCartBtn');
   const totalCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
 
-  if (badge) badge.textContent = totalCount;
   if (cartBtn) {
     if (totalCount > 0) cartBtn.classList.remove('hidden');
     else cartBtn.classList.add('hidden');
