@@ -1,0 +1,386 @@
+// Vendor Dashboard JavaScript Logic
+
+let myStore = null;
+window.vendorProductsCache = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!document.getElementById('vendorDashboard')) return;
+
+  if (!currentUser) {
+    setTimeout(() => {
+      if (!currentUser) window.location.href = '/login.html';
+    }, 500);
+  }
+
+  await loadMyStore();
+
+  const addForm = document.getElementById('vendorAddProductForm');
+  if (addForm) {
+    addForm.addEventListener('submit', handleVendorAddProductSubmit);
+  }
+
+  const editForm = document.getElementById('editVendorProductForm');
+  if (editForm) {
+    editForm.addEventListener('submit', handleVendorEditProductSubmit);
+  }
+});
+
+async function loadMyStore() {
+  try {
+    const res = await fetch('/api/stores/my-store');
+    const data = await res.json();
+    if (data.success && data.store) {
+      myStore = data.store;
+
+      document.getElementById('vendorStoreName').textContent = myStore.name;
+      document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura`;
+      if (myStore.logo) document.getElementById('vendorStoreLogo').src = myStore.logo;
+
+      updateOpenStatusUI(myStore.is_open);
+      loadVendorOrders(myStore.id);
+      loadVendorProducts(myStore.id);
+    } else {
+      const allRes = await fetch('/api/stores');
+      const allData = await allRes.json();
+      if (allData.success && allData.stores.length > 0) {
+        myStore = allData.stores[0];
+        document.getElementById('vendorStoreName').textContent = myStore.name;
+        document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura`;
+        if (myStore.logo) document.getElementById('vendorStoreLogo').src = myStore.logo;
+
+        updateOpenStatusUI(myStore.is_open);
+        loadVendorOrders(myStore.id);
+        loadVendorProducts(myStore.id);
+      }
+    }
+  } catch (err) {
+    console.error('Error loading vendor store:', err);
+  }
+}
+
+function updateOpenStatusUI(isOpen) {
+  const btn = document.getElementById('toggleOpenBtn');
+  const text = document.getElementById('openStatusText');
+  if (btn && text) {
+    if (isOpen) {
+      text.textContent = 'Boutique Ouverte';
+      btn.className = 'px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300/50';
+    } else {
+      text.textContent = 'Boutique Fermée';
+      btn.className = 'px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 bg-red-100 text-red-800 hover:bg-red-200 border border-red-300/50';
+    }
+  }
+}
+
+async function toggleStoreOpenStatus() {
+  if (!myStore) return;
+  try {
+    const res = await fetch(`/api/stores/${myStore.id}/toggle-open`, { method: 'PUT' });
+    const data = await res.json();
+    if (data.success) {
+      myStore.is_open = data.is_open;
+      updateOpenStatusUI(data.is_open);
+      showAlert(data.message, 'success');
+    }
+  } catch (err) {
+    showAlert('Erreur lors du changement de statut boutique.', 'error');
+  }
+}
+
+// DYNAMIC EXTRAS BUILDER
+function addOptionRow(name = '', price = '') {
+  const container = document.getElementById('optionsListContainer');
+  if (!container) return;
+
+  const rowId = 'optRow_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  const rowDiv = document.createElement('div');
+  rowDiv.id = rowId;
+  rowDiv.className = 'p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 fade-in';
+
+  rowDiv.innerHTML = `
+    <div class="flex items-center space-x-2">
+      <input type="text" name="option_names" value="${name}" placeholder="Nom du supplément (ex: Sauce Algérienne)" class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
+      <input type="number" step="0.5" name="option_prices" value="${price}" placeholder="Prix (MAD)" class="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
+      <button type="button" onclick="document.getElementById('${rowId}').remove()" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center font-bold transition">
+        <i class="fa-solid fa-trash text-xs"></i>
+      </button>
+    </div>
+    <div class="flex items-center space-x-2 text-[10px] text-slate-500">
+      <span class="font-bold">Photo du supplément (optionnelle):</span>
+      <input type="file" name="option_images" accept="image/*" class="text-[10px] text-slate-500">
+    </div>
+  `;
+
+  container.appendChild(rowDiv);
+}
+
+function addEditOptionRow(name = '', price = '') {
+  const container = document.getElementById('editOptionsListContainer');
+  if (!container) return;
+
+  const rowId = 'editOptRow_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  const rowDiv = document.createElement('div');
+  rowDiv.id = rowId;
+  rowDiv.className = 'p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 fade-in';
+
+  rowDiv.innerHTML = `
+    <div class="flex items-center space-x-2">
+      <input type="text" name="option_names" value="${name}" placeholder="Nom du supplément (ex: Sauce Algérienne)" class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
+      <input type="number" step="0.5" name="option_prices" value="${price}" placeholder="Prix (MAD)" class="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
+      <button type="button" onclick="document.getElementById('${rowId}').remove()" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center font-bold transition">
+        <i class="fa-solid fa-trash text-xs"></i>
+      </button>
+    </div>
+    <div class="flex items-center space-x-2 text-[10px] text-slate-500">
+      <span class="font-bold">Photo du supplément (optionnelle):</span>
+      <input type="file" name="option_images" accept="image/*" class="text-[10px] text-slate-500">
+    </div>
+  `;
+
+  container.appendChild(rowDiv);
+}
+
+function openAddProductModal() {
+  const modal = document.getElementById('addProductModal');
+  const container = document.getElementById('optionsListContainer');
+  if (container && container.children.length === 0) {
+    addOptionRow('Sauce Algérienne', '0');
+  }
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeAddProductModal() {
+  const modal = document.getElementById('addProductModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function openEditVendorProductModal(productId) {
+  const p = window.vendorProductsCache.find(item => item.id === productId);
+  if (!p) return;
+
+  document.getElementById('editProdId').value = p.id;
+  document.getElementById('editProdTitle').value = p.title;
+  document.getElementById('editProdPrice').value = p.price;
+  document.getElementById('editProdDescription').value = p.description;
+  const secInput = document.getElementById('editProdSection');
+  if (secInput) secInput.value = (p.condition_type && p.condition_type !== 'Neuf' && p.condition_type !== 'Occasion') ? p.condition_type : 'Pizzas';
+
+  const container = document.getElementById('editOptionsListContainer');
+  container.innerHTML = '';
+
+  if (p.options && Array.isArray(p.options) && p.options.length > 0) {
+    p.options.forEach(opt => addEditOptionRow(opt.name, opt.price));
+  } else {
+    addEditOptionRow('Sauce Algérienne', '0');
+  }
+
+  document.getElementById('editVendorProductModal').classList.remove('hidden');
+}
+
+function closeEditVendorProductModal() {
+  document.getElementById('editVendorProductModal').classList.add('hidden');
+}
+
+async function handleVendorAddProductSubmit(e) {
+  e.preventDefault();
+  if (!myStore) return;
+
+  const formData = new FormData(e.target);
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const originalText = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Ajout...`;
+
+  try {
+    const res = await fetch(`/api/stores/${myStore.id}/products`, {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert('Produit et suppléments ajoutés au catalogue !', 'success');
+      closeAddProductModal();
+      e.target.reset();
+      document.getElementById('optionsListContainer').innerHTML = '';
+      loadVendorProducts(myStore.id);
+    } else {
+      showAlert(data.message, 'error');
+    }
+  } catch (err) {
+    showAlert('Erreur lors de l\'ajout du produit.', 'error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalText;
+  }
+}
+
+async function handleVendorEditProductSubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('editProdId').value;
+  const formData = new FormData(e.target);
+
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const originalText = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Enregistrement...`;
+
+  try {
+    const res = await fetch(`/api/listings/${id}`, {
+      method: 'PUT',
+      body: formData
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert('Produit mis à jour avec succès !', 'success');
+      closeEditVendorProductModal();
+      if (myStore) loadVendorProducts(myStore.id);
+    } else {
+      showAlert(data.message, 'error');
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la modification du produit.', 'error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalText;
+  }
+}
+
+async function deleteVendorProduct(id) {
+  if (!confirm('Voulez-vous vraiment supprimer ce produit de votre menu ?')) return;
+
+  try {
+    const res = await fetch(`/api/listings/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      showAlert('Produit supprimé.', 'success');
+      if (myStore) loadVendorProducts(myStore.id);
+    } else {
+      showAlert(data.message, 'error');
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la suppression.', 'error');
+  }
+}
+
+async function loadVendorOrders(storeId) {
+  const container = document.getElementById('vendorOrdersTable');
+  if (!container) return;
+
+  try {
+    const res = await fetch(`/api/stores/${storeId}/orders`);
+    const data = await res.json();
+
+    if (data.success) {
+      if (data.orders.length === 0) {
+        container.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Aucune commande pour le moment.</td></tr>`;
+        return;
+      }
+
+      container.innerHTML = data.orders.map(o => `
+        <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs">
+          <td class="py-3 px-4 font-bold text-slate-800">#${o.id}</td>
+          <td class="py-3 px-4 font-semibold text-slate-800">${o.customer_name}<br><span class="text-slate-400 font-normal">${o.customer_phone}</span></td>
+          <td class="py-3 px-4 text-slate-600">${o.delivery_address}, ${o.neighborhood}</td>
+          <td class="py-3 px-4">
+            ${o.attachment_url ? `<a href="${o.attachment_url}" target="_blank" class="bg-amber-100 text-amber-800 font-bold px-2 py-1 rounded hover:underline flex items-center inline-flex"><i class="fa-solid fa-paperclip me-1"></i> Voir Fichier</a>` : '<span class="text-slate-300">Aucun</span>'}
+          </td>
+          <td class="py-3 px-4 font-extrabold text-emerald-600">${parseFloat(o.total_price).toLocaleString()} MAD</td>
+          <td class="py-3 px-4">
+            <span class="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full">${o.status}</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <button onclick="updateOrderStatus(${o.id}, 'confirmed')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-[10px] font-bold">Confirmer</button>
+            <button onclick="updateOrderStatus(${o.id}, 'delivered')" class="bg-purple-600 hover:bg-purple-700 text-white px-2 py-1 rounded text-[10px] font-bold">Livré</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  } catch (err) {
+    console.error('Error loading vendor orders:', err);
+  }
+}
+
+async function loadVendorProducts(storeId) {
+  const container = document.getElementById('vendorProductsGrid');
+  if (!container) return;
+
+  try {
+    const res = await fetch(`/api/stores/${storeId}`);
+    const data = await res.json();
+
+    if (data.success) {
+      window.vendorProductsCache = data.products;
+
+      if (data.products.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 font-semibold">Aucun produit dans le catalogue. Cliquez sur "+ Nouveau Produit" pour en ajouter.</div>`;
+        return;
+      }
+
+      // Group products by menu section
+      const grouped = {};
+      data.products.forEach(p => {
+        const sec = (p.condition_type && p.condition_type !== 'Neuf' && p.condition_type !== 'Occasion') ? p.condition_type : 'Menu Principal';
+        if (!grouped[sec]) grouped[sec] = [];
+        grouped[sec].push(p);
+      });
+
+      container.innerHTML = Object.keys(grouped).map(secName => `
+        <div class="mb-6">
+          <h4 class="font-bold text-slate-900 text-sm mb-3 flex items-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 me-2"></span> ${secName} (${grouped[secName].length})
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            ${grouped[secName].map(p => `
+              <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col justify-between">
+                <div>
+                  <img src="${(p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/200'}" class="w-full aspect-[4/3] rounded-xl object-cover mb-2">
+                  <h4 class="font-bold text-slate-800 text-xs truncate">${p.title}</h4>
+                  <p class="text-xs font-extrabold text-emerald-600 mt-0.5 mb-2">${parseFloat(p.price).toLocaleString()} MAD</p>
+                  ${p.options && p.options.length > 0 ? `
+                    <div class="space-y-1 mb-3">
+                      ${p.options.map(opt => `
+                        <div class="flex items-center space-x-1 text-[10px] bg-white p-1 rounded border border-slate-200">
+                          ${opt.image ? `<img src="${opt.image}" class="w-4 h-4 rounded object-cover">` : ''}
+                          <span class="font-semibold text-slate-700 flex-1 truncate">${opt.name}</span>
+                          <span class="font-bold text-emerald-600">+${opt.price} MAD</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-1">
+                  <button onclick="openEditVendorProductModal(${p.id})" class="flex-1 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px] py-1.5 rounded-lg transition flex items-center justify-center">
+                    <i class="fa-solid fa-pen-to-square me-1"></i> Modifier
+                  </button>
+                  <button onclick="deleteVendorProduct(${p.id})" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px] px-2.5 py-1.5 rounded-lg transition flex items-center">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+  } catch (err) {
+    console.error('Error loading vendor products:', err);
+  }
+}
+
+function showVendorTab(tabName) {
+  ['orders', 'products'].forEach(t => {
+    const content = document.getElementById(`vtabContent-${t}`);
+    const btn = document.getElementById(`vtabBtn-${t}`);
+    if (content) content.classList.add('hidden');
+    if (btn) {
+      btn.classList.remove('border-emerald-600', 'text-emerald-600');
+      btn.classList.add('text-slate-500');
+    }
+  });
+
+  const activeContent = document.getElementById(`vtabContent-${tabName}`);
+  const activeBtn = document.getElementById(`vtabBtn-${tabName}`);
+  if (activeContent) activeContent.classList.remove('hidden');
+  if (activeBtn) activeBtn.classList.add('border-emerald-600', 'text-emerald-600');
+}

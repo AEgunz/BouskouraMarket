@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace Commerçant & Vendeur - Bouskoura Market</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body id="vendorDashboard" class="bg-slate-100 flex flex-col min-h-screen text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="/" class="flex items-center"><img src="/images/logo.jpg" alt="Bouskoura Market Logo" class="w-8 h-8 object-contain"></a>
+        <span class="font-bold text-lg tracking-tight">Espace Commerçant & Vendeur</span>
+      </div>
+
+      <div class="flex items-center space-x-4 text-xs">
+        <a href="/" class="text-slate-300 hover:text-white transition">
+          <i class="fa-solid fa-arrow-left me-1"></i> Retour au site
+        </a>
+        <button onclick="handleLogout()" class="bg-red-600/80 hover:bg-red-600 text-white font-medium px-3 py-1.5 rounded transition">
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Vendor Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 py-8 flex-1 w-full space-y-8">
+
+    <!-- Store Header & Open/Closed Status Card -->
+    <div id="vendorStoreHeader" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div class="flex items-center space-x-4">
+        <img id="vendorStoreLogo" src="https://via.placeholder.com/100" alt="Logo Boutique" class="w-16 h-16 rounded-2xl object-cover border border-slate-200">
+        <div>
+          <h1 id="vendorStoreName" class="text-2xl font-bold text-slate-900">Ma Boutique</h1>
+          <p id="vendorStoreInfo" class="text-xs text-slate-500">Chargement...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <button id="toggleOpenBtn" onclick="toggleStoreOpenStatus()" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
+          <i class="fa-solid fa-store me-1"></i> <span id="openStatusText">Boutique Ouverte</span>
+        </button>
+        <button onclick="openAddProductModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow transition flex items-center">
+          <i class="fa-solid fa-plus me-1"></i> Nouveau Produit
+        </button>
+      </div>
+    </div>
+
+    <!-- Vendor Management Tabs -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="border-b border-slate-200 bg-slate-50 px-6 pt-4 flex space-x-6 text-sm font-bold">
+        <button id="vtabBtn-orders" onclick="showVendorTab('orders')" class="pb-3 border-b-2 border-emerald-600 text-emerald-600 transition">
+          <i class="fa-solid fa-motorcycle me-1"></i> Commandes de Livraison Reçues
+        </button>
+        <button id="vtabBtn-products" onclick="showVendorTab('products')" class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+          <i class="fa-solid fa-basket-shopping me-1"></i> Mon Catalogue & Menu
+        </button>
+      </div>
+
+      <!-- Tab 1: Delivery Orders -->
+      <div id="vtabContent-orders" class="p-6">
+        <h3 class="font-bold text-slate-800 text-base mb-4">Dernières Commandes</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase font-bold text-slate-400">
+                <th class="py-3 px-4">Commande</th>
+                <th class="py-3 px-4">Client & Tél</th>
+                <th class="py-3 px-4">Adresse & Quartier</th>
+                <th class="py-3 px-4">Fichier Joint (Fichier/Ordonnance)</th>
+                <th class="py-3 px-4">Total</th>
+                <th class="py-3 px-4">Statut</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="vendorOrdersTable" class="divide-y divide-slate-100">
+              <!-- Populated by vendor.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Products Catalog -->
+      <div id="vtabContent-products" class="p-6 hidden">
+        <h3 class="font-bold text-slate-800 text-base mb-4">Tous les Produits / Plats du Menu</h3>
+        <div id="vendorProductsGrid" class="space-y-6">
+          <!-- Populated by vendor.js -->
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Add Product Modal Window with STRICT Food Categories -->
+  <div id="addProductModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 fade-in text-left max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-plus-circle"></i>
+          </div>
+          <h3 class="font-bold text-slate-900 text-base">Ajouter un Produit / Plat au Menu</h3>
+        </div>
+        <button onclick="closeAddProductModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="vendorAddProductForm" enctype="multipart/form-data" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nom du produit / plat *</label>
+          <input type="text" name="title" required placeholder="ex: Pizza Pepperoni, Tacos Poulet, Cheeseburger" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Catégorie du Menu *</label>
+            <select name="condition_type" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800">
+              <option value="Pizzas">🍕 Pizzas</option>
+              <option value="Burgers">🍔 Burgers</option>
+              <option value="Tacos">🌮 Tacos</option>
+              <option value="Sandwiches">🥪 Sandwiches</option>
+              <option value="Paninis">🥖 Paninis</option>
+              <option value="Grillades">🥩 Grillades & Poulet</option>
+              <option value="Plats Marocains">🍲 Tajines & Plats Marocains</option>
+              <option value="Sushis">🍣 Sushis & Wok</option>
+              <option value="Crêpes">🥞 Crêpes</option>
+              <option value="Gaufres">🧇 Gaufres</option>
+              <option value="Petit Déjeuner">🍳 Petit Déjeuner</option>
+              <option value="Boissons">🥤 Boissons & Jus</option>
+              <option value="Desserts">🍰 Desserts & Glaces</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Prix de base (MAD) *</label>
+            <input type="number" step="0.01" name="price" required placeholder="ex: 45" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Photos du produit (jusqu'à 6 photos)</label>
+          <input type="file" name="images" multiple accept="image/*" class="w-full text-xs text-slate-500 cursor-pointer pt-1">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Description *</label>
+          <textarea name="description" rows="2" required placeholder="Ingrédients, portion, détails..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></textarea>
+        </div>
+
+        <!-- DYNAMIC EXTRAS BUILDER -->
+        <div class="border-t border-slate-200 pt-4 mt-2">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Suppléments, Sauces & Options</h4>
+              <p class="text-[10px] text-slate-400">Ajoutez des options personnalisables avec leur prix et photo</p>
+            </div>
+            <button type="button" onclick="addOptionRow()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center">
+              <i class="fa-solid fa-plus me-1 text-amber-600"></i> + Ajouter un supplément
+            </button>
+          </div>
+
+          <div id="optionsListContainer" class="space-y-3"></div>
+        </div>
+
+        <div class="flex space-x-2 pt-4">
+          <button type="button" onclick="closeAddProductModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
+            Annuler
+          </button>
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition flex items-center justify-center">
+            <i class="fa-solid fa-plus me-1"></i> Ajouter au Catalogue
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Store Product Modal Window with STRICT Food Categories -->
+  <div id="editVendorProductModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 fade-in text-left max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </div>
+          <h3 class="font-bold text-slate-900 text-base">Modifier le Produit / Plat</h3>
+        </div>
+        <button onclick="closeEditVendorProductModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="editVendorProductForm" enctype="multipart/form-data" class="space-y-4">
+        <input type="hidden" id="editProdId" name="product_id">
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nom du produit / plat *</label>
+          <input type="text" id="editProdTitle" name="title" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Catégorie du Menu *</label>
+            <select id="editProdSection" name="condition_type" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800">
+              <option value="Pizzas">🍕 Pizzas</option>
+              <option value="Burgers">🍔 Burgers</option>
+              <option value="Tacos">🌮 Tacos</option>
+              <option value="Sandwiches">🥪 Sandwiches</option>
+              <option value="Paninis">🥖 Paninis</option>
+              <option value="Grillades">🥩 Grillades & Poulet</option>
+              <option value="Plats Marocains">🍲 Tajines & Plats Marocains</option>
+              <option value="Sushis">🍣 Sushis & Wok</option>
+              <option value="Crêpes">🥞 Crêpes</option>
+              <option value="Gaufres">🧇 Gaufres</option>
+              <option value="Petit Déjeuner">🍳 Petit Déjeuner</option>
+              <option value="Boissons">🥤 Boissons & Jus</option>
+              <option value="Desserts">🍰 Desserts & Glaces</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Prix de base (MAD) *</label>
+            <input type="number" step="0.01" id="editProdPrice" name="price" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Remplacer les Photos (Optionnel)</label>
+          <input type="file" name="images" multiple accept="image/*" class="w-full text-xs text-slate-500 cursor-pointer pt-1">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Description *</label>
+          <textarea id="editProdDescription" name="description" rows="2" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></textarea>
+        </div>
+
+        <div class="border-t border-slate-200 pt-4 mt-2">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Suppléments, Sauces & Options</h4>
+              <p class="text-[10px] text-slate-400">Modifier ou ajouter des suppléments</p>
+            </div>
+            <button type="button" onclick="addEditOptionRow()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center">
+              <i class="fa-solid fa-plus me-1 text-amber-600"></i> + Ajouter un supplément
+            </button>
+          </div>
+
+          <div id="editOptionsListContainer" class="space-y-3"></div>
+        </div>
+
+        <div class="flex space-x-2 pt-4">
+          <button type="button" onclick="closeEditVendorProductModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
+            Annuler
+          </button>
+          <button type="submit" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition flex items-center justify-center">
+            <i class="fa-solid fa-floppy-disk me-1"></i> Enregistrer les Modifications
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/vendor.js"></script>
+</body>
+</html>

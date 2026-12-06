@@ -1,0 +1,381 @@
+// Admin Dashboard Logic (Listings, Stores, Orders, Users, Reports)
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!document.getElementById('adminDashboard')) return;
+
+  try {
+    const res = await fetch('/api/auth/me');
+    const data = await res.json();
+    if (!data.success) {
+      window.location.href = '/login.html';
+      return;
+    }
+    if (data.user.role !== 'admin') {
+      alert('Accès réservé uniquement aux administrateurs.');
+      window.location.href = '/index.html';
+      return;
+    }
+  } catch (err) {
+    window.location.href = '/login.html';
+    return;
+  }
+
+  loadAdminStats();
+  loadAdminListings();
+  loadAdminStores();
+  loadAdminOrders();
+  loadAdminUsers();
+  loadAdminReports();
+});
+
+// Overview Stats Cards
+async function loadAdminStats() {
+  try {
+    const res = await fetch('/api/admin/stats');
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('statTotalUsers').textContent = data.stats.totalUsers;
+      document.getElementById('statTotalListings').textContent = data.stats.totalListings;
+      document.getElementById('statTotalStores').textContent = data.stats.totalStores || 0;
+      document.getElementById('statTotalOrders').textContent = data.stats.totalOrders || 0;
+    }
+  } catch (err) {
+    console.error('Error loading stats:', err);
+  }
+}
+
+// Load Listings for Moderation
+async function loadAdminListings(statusFilter = '') {
+  const container = document.getElementById('adminListingsTable');
+  if (!container) return;
+
+  try {
+    const url = statusFilter ? `/api/admin/listings?status=${statusFilter}` : '/api/admin/listings';
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (data.success) {
+      if (data.listings.length === 0) {
+        container.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Aucune annonce trouvée.</td></tr>`;
+        return;
+      }
+
+      container.innerHTML = data.listings.map(item => `
+        <tr class="border-b border-slate-100 hover:bg-slate-50">
+          <td class="py-3 px-4">
+            <div class="flex items-center space-x-3">
+              <img src="${(item.images && item.images.length > 0) ? item.images[0] : 'https://via.placeholder.com/60'}" class="w-10 h-10 rounded-lg object-cover">
+              <div>
+                <a href="/ad-details.html?id=${item.id}" target="_blank" class="font-bold text-slate-800 text-sm hover:text-emerald-600 line-clamp-1">${item.title}</a>
+                <span class="text-xs text-slate-400">${item.category_name_fr} • ${item.neighborhood}</span>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-4 font-bold text-slate-900">${parseFloat(item.price).toLocaleString()} MAD</td>
+          <td class="py-3 px-4 text-xs">
+            <span class="font-semibold text-slate-700">${item.seller_name}</span><br>
+            <span class="text-slate-400">${item.seller_phone}</span>
+          </td>
+          <td class="py-3 px-4 text-xs">
+            ${renderStatusBadge(item.status)}
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-400">${new Date(item.created_at).toLocaleDateString('fr-FR')}</td>
+          <td class="py-3 px-4 text-right space-x-1">
+            ${item.status !== 'approved' ? `
+              <button onclick="updateListingStatus(${item.id}, 'approved')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded font-medium">
+                Approuver
+              </button>
+            ` : ''}
+            ${item.status !== 'rejected' ? `
+              <button onclick="updateListingStatus(${item.id}, 'rejected')" class="bg-amber-500 hover:bg-amber-600 text-white text-xs px-2.5 py-1 rounded font-medium">
+                Rejeter
+              </button>
+            ` : ''}
+            <button onclick="deleteListingAdmin(${item.id})" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded font-medium">
+              Supprimer
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  } catch (err) {
+    console.error('Error loading admin listings:', err);
+  }
+}
+
+function renderStatusBadge(status) {
+  if (status === 'approved') return `<span class="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full">Approuvé</span>`;
+  if (status === 'pending') return `<span class="bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-full">En attente</span>`;
+  return `<span class="bg-red-100 text-red-800 font-bold px-2.5 py-0.5 rounded-full">Rejeté</span>`;
+}
+
+async function updateListingStatus(id, status) {
+  try {
+    const res = await fetch(`/api/admin/listings/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(data.message, 'success');
+      loadAdminListings();
+      loadAdminStats();
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la mise à jour.', 'error');
+  }
+}
+
+async function deleteListingAdmin(id) {
+  if (!confirm('Supprimer définitivement cette annonce ?')) return;
+  try {
+    const res = await fetch(`/api/admin/listings/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      showAlert('Annonce supprimée.', 'success');
+      loadAdminListings();
+      loadAdminStats();
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la suppression.', 'error');
+  }
+}
+
+// STORES MANAGEMENT
+async function loadAdminStores() {
+  const container = document.getElementById('adminStoresTable');
+  if (!container) return;
+
+  try {
+    const res = await fetch('/api/admin/stores');
+    const data = await res.json();
+
+    if (data.success) {
+      if (data.stores.length === 0) {
+        container.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Aucune boutique enregistrée.</td></tr>`;
+        return;
+      }
+
+      container.innerHTML = data.stores.map(s => `
+        <tr class="border-b border-slate-100 hover:bg-slate-50">
+          <td class="py-3 px-4">
+            <div class="flex items-center space-x-3">
+              <img src="${s.logo || 'https://via.placeholder.com/60'}" class="w-10 h-10 rounded-xl object-cover">
+              <div>
+                <a href="/store.html?id=${s.id}" target="_blank" class="font-bold text-slate-800 text-sm hover:text-emerald-600">${s.name}</a>
+                <span class="text-xs text-slate-400 block">${s.type === 'food' ? '🍔 Food & Snack' : '🛒 Épicerie'} • ${s.neighborhood}</span>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-xs font-semibold text-slate-700">${s.owner_name} (${s.phone})</td>
+          <td class="py-3 px-4 text-xs font-bold text-emerald-600">${parseFloat(s.delivery_fee).toFixed(0)} MAD</td>
+          <td class="py-3 px-4 text-xs">
+            <button onclick="toggleStoreVerification(${s.id}, ${!s.is_verified})" class="${s.is_verified ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'} px-2 py-1 rounded font-bold">
+              ${s.is_verified ? '✓ Vérifié' : '+ Vérifier'}
+            </button>
+          </td>
+          <td class="py-3 px-4 text-xs">${renderStatusBadge(s.status)}</td>
+          <td class="py-3 px-4 text-right space-x-1">
+            ${s.status !== 'approved' ? `<button onclick="updateStoreStatus(${s.id}, 'approved')" class="bg-emerald-600 text-white text-xs px-2.5 py-1 rounded font-medium">Approuver</button>` : ''}
+            ${s.status !== 'rejected' ? `<button onclick="updateStoreStatus(${s.id}, 'rejected')" class="bg-amber-500 text-white text-xs px-2.5 py-1 rounded font-medium">Rejeter</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+  } catch (err) {
+    console.error('Error loading admin stores:', err);
+  }
+}
+
+async function updateStoreStatus(id, status) {
+  try {
+    const res = await fetch(`/api/admin/stores/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(data.message, 'success');
+      loadAdminStores();
+      loadAdminStats();
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la mise à jour de la boutique.', 'error');
+  }
+}
+
+async function toggleStoreVerification(id, is_verified) {
+  try {
+    const res = await fetch(`/api/admin/stores/${id}/verify`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_verified })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(data.message, 'success');
+      loadAdminStores();
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la modification de vérification.', 'error');
+  }
+}
+
+// ORDERS MANAGEMENT
+async function loadAdminOrders() {
+  const container = document.getElementById('adminOrdersTable');
+  if (!container) return;
+
+  try {
+    const res = await fetch('/api/admin/orders');
+    const data = await res.json();
+
+    if (data.success) {
+      if (data.orders.length === 0) {
+        container.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Aucune commande de livraison.</td></tr>`;
+        return;
+      }
+
+      container.innerHTML = data.orders.map(o => `
+        <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs">
+          <td class="py-3 px-4 font-bold text-slate-800">#${o.id} • ${o.store_name}</td>
+          <td class="py-3 px-4 font-semibold text-slate-700">${o.customer_name} (${o.customer_phone})</td>
+          <td class="py-3 px-4 text-slate-600">${o.delivery_address}, ${o.neighborhood}</td>
+          <td class="py-3 px-4 font-extrabold text-emerald-600">${parseFloat(o.total_price).toLocaleString()} MAD</td>
+          <td class="py-3 px-4"><span class="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded">${o.status}</span></td>
+          <td class="py-3 px-4 text-slate-400">${new Date(o.created_at).toLocaleString('fr-FR')}</td>
+        </tr>
+      `).join('');
+    }
+  } catch (err) {
+    console.error('Error loading admin orders:', err);
+  }
+}
+
+// Load Users
+async function loadAdminUsers() {
+  const container = document.getElementById('adminUsersTable');
+  if (!container) return;
+
+  try {
+    const res = await fetch('/api/admin/users');
+    const data = await res.json();
+    if (data.success) {
+      container.innerHTML = data.users.map(u => `
+        <tr class="border-b border-slate-100 hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-800 text-sm">${u.name}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${u.phone}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${u.neighborhood}</td>
+          <td class="py-3 px-4 text-xs">
+            <span class="${u.role === 'admin' ? 'bg-purple-100 text-purple-800 font-bold' : u.role === 'store_owner' ? 'bg-amber-100 text-amber-800 font-bold' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded">${u.role}</span>
+          </td>
+          <td class="py-3 px-4 text-xs font-semibold text-slate-700">${u.listing_count} annonces</td>
+          <td class="py-3 px-4 text-xs">
+            <span class="${u.status === 'active' ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold'}">${u.status}</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            ${u.id !== 1 ? `
+              ${u.status === 'active' ? `
+                <button onclick="updateUserStatus(${u.id}, 'banned')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded font-medium">Bannir</button>
+              ` : `
+                <button onclick="updateUserStatus(${u.id}, 'active')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded font-medium">Débannir</button>
+              `}
+            ` : '<span class="text-xs text-slate-400">Super Admin</span>'}
+          </td>
+        </tr>
+      `).join('');
+    }
+  } catch (err) {
+    console.error('Error loading users:', err);
+  }
+}
+
+async function updateUserStatus(id, status) {
+  try {
+    const res = await fetch(`/api/admin/users/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(data.message, 'success');
+      loadAdminUsers();
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la mise à jour de l\'utilisateur.', 'error');
+  }
+}
+
+// Load Reports
+async function loadAdminReports() {
+  const container = document.getElementById('adminReportsTable');
+  if (!container) return;
+
+  try {
+    const res = await fetch('/api/admin/reports');
+    const data = await res.json();
+    if (data.success) {
+      if (data.reports.length === 0) {
+        container.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">Aucun signalement.</td></tr>`;
+        return;
+      }
+
+      container.innerHTML = data.reports.map(rep => `
+        <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs">
+          <td class="py-3 px-4 font-semibold text-slate-800">${rep.reporter_name} (${rep.reporter_phone})</td>
+          <td class="py-3 px-4">
+            ${rep.listing_id ? `<a href="/ad-details.html?id=${rep.listing_id}" target="_blank" class="text-emerald-600 font-bold hover:underline">${rep.listing_title || 'Voir Annonce #' + rep.listing_id}</a>` : 'Utilisateur'}
+          </td>
+          <td class="py-3 px-4 text-slate-700 font-medium">${rep.reason}</td>
+          <td class="py-3 px-4">
+            <span class="${rep.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'} px-2 py-0.5 rounded font-bold">${rep.status}</span>
+          </td>
+          <td class="py-3 px-4 text-right space-x-1">
+            <button onclick="updateReportStatus(${rep.id}, 'resolved')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded">Résolu</button>
+            <button onclick="updateReportStatus(${rep.id}, 'dismissed')" class="bg-slate-500 hover:bg-slate-600 text-white px-2 py-1 rounded">Classer</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  } catch (err) {
+    console.error('Error loading reports:', err);
+  }
+}
+
+async function updateReportStatus(id, status) {
+  try {
+    const res = await fetch(`/api/admin/reports/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(data.message, 'success');
+      loadAdminReports();
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la mise à jour du signalement.', 'error');
+  }
+}
+
+// Switch Admin Tabs
+function showAdminTab(tabName) {
+  ['listings', 'stores', 'orders', 'users', 'reports'].forEach(tab => {
+    const content = document.getElementById(`tabContent-${tab}`);
+    const btn = document.getElementById(`tabBtn-${tab}`);
+    if (content) content.classList.add('hidden');
+    if (btn) {
+      btn.classList.remove('border-emerald-600', 'text-emerald-600', 'font-bold');
+      btn.classList.add('text-slate-500');
+    }
+  });
+
+  const activeContent = document.getElementById(`tabContent-${tabName}`);
+  const activeBtn = document.getElementById(`tabBtn-${tabName}`);
+  if (activeContent) activeContent.classList.remove('hidden');
+  if (activeBtn) activeBtn.classList.add('border-emerald-600', 'text-emerald-600', 'font-bold');
+}

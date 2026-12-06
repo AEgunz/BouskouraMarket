@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ouvrir une Boutique - Bouskoura Market</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-slate-50 flex flex-col min-h-screen text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center space-x-2 shrink-0">
+        <img src="/images/logo.jpg" alt="Bouskoura Market Logo" class="w-10 h-10 object-contain">
+        <span class="font-extrabold text-xl text-slate-900 hidden sm:inline">Bouskoura Market</span>
+      </a>
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-nowrap">
+        <button id="langToggleBtn" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition text-slate-700 whitespace-nowrap flex items-center" title="Changer de langue / تغيير اللغة">
+          <i class="fa-solid fa-globe text-emerald-600 me-1"></i>
+          <span>AR</span>
+        </button>
+        <div id="authNavContainer" class="flex items-center gap-2 flex-nowrap"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-8 flex-1 w-full">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-6 sm:p-8">
+      <div class="mb-6 pb-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900" data-i18n="open_store">Ouvrir votre Boutique / Commerce à Bouskoura</h1>
+          <p class="text-xs text-slate-500 mt-1">Rejoignez les commerçants, restaurants, pharmacies et imprimeurs de Bouskoura</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-2xl">
+          <i class="fa-solid fa-store"></i>
+        </div>
+      </div>
+
+      <form id="createStoreForm" enctype="multipart/form-data" class="space-y-5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nom du Commerce / Boutique / Pharmacie / Imprimerie *</label>
+          <input type="text" name="name" required placeholder="ex: PrintExpress Custom & Design" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Catégorie de Boutique *</label>
+            <select name="category_type" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+              <option value="food">🍔 Food & Restaurants (Snacks, Pizza, Fait Maison)</option>
+              <option value="grocery">🛒 Épicerie & Hanout (Supermarché, Boucherie, Fruits)</option>
+              <option value="pharmacy">💊 Pharmacie & Parapharmacie (Cosmétiques, Soins)</option>
+              <option value="books">📚 Librairie & Papeterie (Fournitures, Livres)</option>
+              <option value="custom-print">🛈 Imprimerie & Custom Print (T-Shirts, Mugs, Banderoles)</option>
+              <option value="retail">🛍️ E-commerce & Retail (Mode, Gadgets, Parfum)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Quartier à Bouskoura *</label>
+            <select name="neighborhood" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+              <option value="Ville Verte">Ville Verte</option>
+              <option value="Bouskoura Centre">Bouskoura Centre</option>
+              <option value="Victoria">Victoria</option>
+              <option value="Ennassr">Ennassr</option>
+              <option value="Oulad Saleh">Oulad Saleh</option>
+              <option value="Bouskoura Forêt">Bouskoura Forêt</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Téléphone de contact *</label>
+            <input type="text" name="phone" required placeholder="ex: 0661234567" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Frais de livraison (MAD)</label>
+            <input type="number" step="1" name="delivery_fee" value="10" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Description du Commerce</label>
+          <textarea name="description" rows="3" placeholder="Présentez vos spécialités, horaires et services..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Logo / Image du commerce</label>
+          <input type="file" name="images" accept="image/*" class="w-full text-xs text-slate-500">
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition text-sm">
+          Soumettre la création de boutique
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/store.js"></script>
+</body>
+</html>

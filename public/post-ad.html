@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Déposer une annonce - Bouskoura Market</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body class="bg-slate-50 flex flex-col min-h-screen text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center space-x-2 shrink-0">
+        <img src="/images/logo.jpg" alt="Bouskoura Market Logo" class="w-10 h-10 object-contain">
+        <span class="font-extrabold text-xl text-slate-900 hidden sm:inline">Bouskoura Market</span>
+      </a>
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-nowrap">
+        <a href="/chat.html" class="flex items-center text-slate-700 hover:text-emerald-600 font-bold px-2.5 py-1.5 rounded-xl text-xs bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap relative">
+          <i class="fa-regular fa-comments text-sm me-1.5 text-emerald-600"></i>
+          <span data-i18n="messages">Messages</span>
+          <span id="msgBadgeCount" class="hidden bg-red-500 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1">0</span>
+        </a>
+
+        <div id="authNavContainer" class="flex items-center gap-2 flex-nowrap"></div>
+
+        <button id="langToggleBtn" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition text-slate-700 whitespace-nowrap flex items-center" title="Changer de langue / تغيير اللغة">
+          <i class="fa-solid fa-globe text-emerald-600 me-1"></i>
+          <span>AR</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Form Section -->
+  <main class="max-w-3xl mx-auto px-4 py-8 flex-1 w-full">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-6 sm:p-8">
+      <div class="mb-6 pb-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900" data-i18n="post_ad">Déposer une nouvelle annonce</h1>
+          <p class="text-xs text-slate-500 mt-1">Publiez votre article pour trouver un acheteur à Bouskoura</p>
+        </div>
+        <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+          <i class="fa-solid fa-camera"></i>
+        </div>
+      </div>
+
+      <form id="postAdForm" enctype="multipart/form-data" class="space-y-6">
+        <!-- Title -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Titre de l'annonce *</label>
+          <input type="text" name="title" required placeholder="ex: iPhone 13 Pro Max 128Go en parfait état" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 font-medium">
+        </div>
+
+        <!-- Category & Neighborhood -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Catégorie *</label>
+            <select name="category_id" required class="category-dropdown w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 font-medium text-slate-700">
+              <option value="">Sélectionnez une catégorie</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Quartier à Bouskoura *</label>
+            <select name="neighborhood" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 font-medium text-slate-700">
+              <option value="Ville Verte">Ville Verte</option>
+              <option value="Bouskoura Centre">Bouskoura Centre</option>
+              <option value="Victoria">Victoria</option>
+              <option value="Ennassr">Ennassr</option>
+              <option value="Oulad Saleh">Oulad Saleh</option>
+              <option value="Bouskoura Forêt">Bouskoura Forêt</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Price & Condition -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Prix (MAD) *</label>
+            <div class="relative">
+              <input type="number" step="0.01" name="price" required placeholder="ex: 4500" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 font-medium pr-14">
+              <span class="absolute right-4 top-3 text-xs font-bold text-emerald-600">MAD</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">État de l'article *</label>
+            <select name="condition_type" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 font-medium text-slate-700">
+              <option value="Neuf" data-i18n="new">Neuf</option>
+              <option value="Occasion" data-i18n="used">Occasion</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description détaillée *</label>
+          <textarea name="description" rows="5" required placeholder="Décrivez l'état de l'objet, les accessoires fournis, la raison de la vente..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 font-medium"></textarea>
+        </div>
+
+        <!-- Photo Upload (Up to 4) -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Photos de l'article (Jusqu'à 4 photos) *</label>
+          <div class="border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center bg-slate-50 hover:border-emerald-500 transition">
+            <i class="fa-solid fa-cloud-arrow-up text-3xl text-emerald-600 mb-2"></i>
+            <p class="text-xs text-slate-600 font-medium mb-1">Sélectionnez jusqu'à 4 images nettes</p>
+            <p class="text-[10px] text-slate-400 mb-3">Format JPG, PNG, WEBP (compression automatique)</p>
+            <input type="file" name="images" id="imageInput" multiple accept="image/*" required class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-emerald-600/30 transition text-sm flex items-center justify-center space-x-2">
+          <i class="fa-solid fa-paper-plane me-1"></i>
+          <span>Publier l'annonce maintenant</span>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/listing.js"></script>
+</body>
+</html>

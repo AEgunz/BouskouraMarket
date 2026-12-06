@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messagerie Directe & Négociations - Bouskoura Market</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body class="bg-slate-100 flex flex-col h-screen text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 shrink-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center space-x-2 shrink-0">
+        <img src="/images/logo.jpg" alt="Bouskoura Market Logo" class="w-10 h-10 object-contain">
+        <span class="font-extrabold text-xl text-slate-900 hidden sm:inline" data-i18n="site_title">Bouskoura Market</span>
+      </a>
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-nowrap">
+        <button id="floatingCartBtn" onclick="openCartDrawer()" class="hidden flex items-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold px-3 py-1.5 rounded-xl text-xs transition relative">
+          <i class="fa-solid fa-cart-shopping me-1.5 text-emerald-600 text-sm"></i>
+          <span data-i18n="cart_title">Panier</span>
+          <span id="cartBadgeCount" class="bg-emerald-600 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1.5">0</span>
+        </button>
+
+        <a href="/chat.html" class="flex items-center text-slate-700 hover:text-emerald-600 font-bold px-2.5 py-1.5 rounded-xl text-xs bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap relative">
+          <i class="fa-regular fa-comments text-sm me-1.5 text-emerald-600"></i>
+          <span data-i18n="messages">Messages</span>
+          <span id="msgBadgeCount" class="hidden bg-red-500 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1">0</span>
+        </a>
+
+        <div id="authNavContainer" class="flex items-center gap-2 flex-nowrap"></div>
+
+        <button id="langToggleBtn" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition text-slate-700 whitespace-nowrap flex items-center">
+          <i class="fa-solid fa-globe text-emerald-600 me-1"></i>
+          <span>AR</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-4 overflow-hidden">
+    <div id="chatContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex overflow-hidden">
+
+      <!-- Conversations Sidebar -->
+      <div class="w-full sm:w-80 border-r border-slate-200 flex flex-col shrink-0">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="font-bold text-slate-900 text-base" data-i18n="messages">Messages</h2>
+          <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">En direct</span>
+        </div>
+        <div id="conversationsList" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+          <div class="text-center py-10 text-slate-400">
+            <i class="fa-solid fa-spinner fa-spin text-2xl"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Chat Window -->
+      <div id="activeChatBox" class="hidden sm:flex flex-1 flex-col h-full bg-slate-50/50">
+
+        <!-- Active Chat Header -->
+        <div id="chatHeader" class="p-3.5 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs">
+          <p class="text-xs text-slate-400">Sélectionnez une discussion pour commencer à échanger</p>
+        </div>
+
+        <!-- Chat Messages Thread -->
+        <div id="messagesBox" class="flex-1 p-4 overflow-y-auto space-y-3">
+          <div class="h-full flex flex-col items-center justify-center text-slate-300 text-center p-6">
+            <i class="fa-regular fa-comments text-5xl mb-3"></i>
+            <p class="text-sm font-medium text-slate-400 max-w-sm">Vos échanges en direct avec les vendeurs et acheteurs de Bouskoura apparaîtront ici.</p>
+          </div>
+        </div>
+
+        <!-- Chat Input Bar with Full AR/FR i18n -->
+        <div id="chatInputContainer" class="p-3 bg-white border-t border-slate-200 hidden">
+          <form id="messageForm" class="flex items-center space-x-2">
+            <label class="p-2 text-slate-400 hover:text-emerald-600 cursor-pointer rounded-lg hover:bg-slate-100 transition" title="Envoyer une photo">
+              <i class="fa-solid fa-camera text-lg"></i>
+              <input type="file" id="chatPhotoInput" accept="image/*" class="hidden" onchange="uploadChatPhoto(this)">
+            </label>
+
+            <button type="button" id="makeOfferBtn" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs px-3 py-2 rounded-xl transition flex items-center border border-amber-200 whitespace-nowrap">
+              <i class="fa-solid fa-handshake me-1.5 text-amber-600"></i> Faire une offre
+            </button>
+
+            <input type="text" id="messageInput" placeholder="Écrivez votre message..." class="flex-1 bg-slate-100 border border-slate-200/80 rounded-xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-emerald-600">
+
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold p-2.5 rounded-xl shadow-sm transition">
+              <i class="fa-solid fa-paper-plane text-sm"></i>
+            </button>
+          </form>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Quick Price Offer Modal with Full AR/FR i18n -->
+  <div id="offerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 fade-in text-left">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h3 id="offerModalTitle" class="font-bold text-slate-900 text-base flex items-center">
+          <i class="fa-solid fa-handshake text-amber-500 me-2"></i> Proposer une Offre de Prix
+        </h3>
+        <button onclick="closeOfferModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="offerForm" class="space-y-4">
+        <div>
+          <label id="offerLabel1" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Votre Prix Proposé (DH) *</label>
+          <input type="number" id="offerAmountInput" step="10" required placeholder="ex: 2800" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-emerald-600 focus:outline-none focus:border-emerald-600">
+        </div>
+
+        <div>
+          <label id="offerLabel2" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Message d'accompagnement (Optionnel)</label>
+          <input type="text" id="offerNoteInput" placeholder="ex: Disponible aujourd'hui à Ville Verte pour le retrait." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-emerald-600">
+        </div>
+
+        <div class="flex space-x-2 pt-2">
+          <button type="button" id="offerCancelBtn" onclick="closeOfferModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
+            Annuler
+          </button>
+          <button type="submit" id="offerSubmitBtn" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition">
+            Envoyer l'Offre
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/chat.js"></script>
+</body>
+</html>

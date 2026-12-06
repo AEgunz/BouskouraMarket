@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administration - Bouskoura Market</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body id="adminDashboard" class="bg-slate-100 flex flex-col min-h-screen text-slate-800">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="/" class="flex items-center"><img src="/images/logo.jpg" alt="Bouskoura Market Logo" class="w-8 h-8 object-contain"></a>
+        <span class="font-bold text-lg tracking-tight">Panneau d'Administration</span>
+        <span class="bg-amber-500/20 text-amber-300 text-xs font-semibold px-2 py-0.5 rounded border border-amber-500/30">Super Admin</span>
+      </div>
+
+      <div class="flex items-center space-x-4 text-xs">
+        <a href="/" class="text-slate-300 hover:text-white transition">
+          <i class="fa-solid fa-arrow-left me-1"></i> Retour au site
+        </a>
+        <button onclick="handleLogout()" class="bg-red-600/80 hover:bg-red-600 text-white font-medium px-3 py-1.5 rounded transition">
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Admin Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 py-8 flex-1 w-full space-y-8">
+
+    <!-- Overview Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Utilisateurs</p>
+          <h3 id="statTotalUsers" class="text-3xl font-extrabold text-slate-900 mt-1">--</h3>
+        </div>
+        <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
+          <i class="fa-solid fa-users"></i>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Annonces</p>
+          <h3 id="statTotalListings" class="text-3xl font-extrabold text-slate-900 mt-1">--</h3>
+        </div>
+        <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl font-bold">
+          <i class="fa-solid fa-store"></i>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Boutiques Partenaires</p>
+          <h3 id="statTotalStores" class="text-3xl font-extrabold text-amber-600 mt-1">--</h3>
+        </div>
+        <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl font-bold">
+          <i class="fa-solid fa-shop"></i>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Commandes Livrées</p>
+          <h3 id="statTotalOrders" class="text-3xl font-extrabold text-purple-600 mt-1">--</h3>
+        </div>
+        <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center text-xl font-bold">
+          <i class="fa-solid fa-motorcycle"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabbed Management Section -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <!-- Tab Header Navigation -->
+      <div class="border-b border-slate-200 bg-slate-50 px-6 pt-4 flex flex-wrap gap-4 text-sm">
+        <button id="tabBtn-listings" onclick="showAdminTab('listings')" class="pb-3 border-b-2 border-emerald-600 text-emerald-600 font-bold transition">
+          <i class="fa-solid fa-list-check me-1"></i> Modération Annonces
+        </button>
+        <button id="tabBtn-stores" onclick="showAdminTab('stores')" class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+          <i class="fa-solid fa-shop me-1"></i> Gestion Boutiques
+        </button>
+        <button id="tabBtn-orders" onclick="showAdminTab('orders')" class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+          <i class="fa-solid fa-truck-ram me-1"></i> Commandes Livraison
+        </button>
+        <button id="tabBtn-users" onclick="showAdminTab('users')" class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+          <i class="fa-solid fa-users-gear me-1"></i> Utilisateurs
+        </button>
+        <button id="tabBtn-reports" onclick="showAdminTab('reports')" class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+          <i class="fa-solid fa-flag me-1"></i> Signalements
+        </button>
+      </div>
+
+      <!-- Tab Content: Listings Moderation -->
+      <div id="tabContent-listings" class="p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-slate-800 text-base">Toutes les Annonces</h3>
+          <div class="flex items-center space-x-2 text-xs">
+            <span class="text-slate-400 font-medium">Filtrer statut:</span>
+            <button onclick="loadAdminListings('')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded font-medium">Toutes</button>
+            <button onclick="loadAdminListings('pending')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1 rounded font-medium">En attente</button>
+            <button onclick="loadAdminListings('approved')" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1 rounded font-medium">Approuvées</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase font-bold text-slate-400">
+                <th class="py-3 px-4">Annonce</th>
+                <th class="py-3 px-4">Prix</th>
+                <th class="py-3 px-4">Vendeur</th>
+                <th class="py-3 px-4">Statut</th>
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminListingsTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Stores Management -->
+      <div id="tabContent-stores" class="p-6 hidden">
+        <h3 class="font-bold text-slate-800 text-base mb-4">Boutiques et Restaurants à Bouskoura</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase font-bold text-slate-400">
+                <th class="py-3 px-4">Boutique</th>
+                <th class="py-3 px-4">Propriétaire</th>
+                <th class="py-3 px-4">Frais Livraison</th>
+                <th class="py-3 px-4">Vérifié</th>
+                <th class="py-3 px-4">Statut</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminStoresTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Orders Management -->
+      <div id="tabContent-orders" class="p-6 hidden">
+        <h3 class="font-bold text-slate-800 text-base mb-4">Commandes de Livraison Récentes</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase font-bold text-slate-400">
+                <th class="py-3 px-4">Commande</th>
+                <th class="py-3 px-4">Client</th>
+                <th class="py-3 px-4">Adresse</th>
+                <th class="py-3 px-4">Total</th>
+                <th class="py-3 px-4">Statut</th>
+                <th class="py-3 px-4">Date</th>
+              </tr>
+            </thead>
+            <tbody id="adminOrdersTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Users Management -->
+      <div id="tabContent-users" class="p-6 hidden">
+        <h3 class="font-bold text-slate-800 text-base mb-4">Comptes Utilisateurs</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase font-bold text-slate-400">
+                <th class="py-3 px-4">Nom</th>
+                <th class="py-3 px-4">Téléphone</th>
+                <th class="py-3 px-4">Quartier</th>
+                <th class="py-3 px-4">Rôle</th>
+                <th class="py-3 px-4">Annonces</th>
+                <th class="py-3 px-4">Statut</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Reports -->
+      <div id="tabContent-reports" class="p-6 hidden">
+        <h3 class="font-bold text-slate-800 text-base mb-4">Signalements reçus</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] uppercase font-bold text-slate-400">
+                <th class="py-3 px-4">Signaleur</th>
+                <th class="py-3 px-4">Cible</th>
+                <th class="py-3 px-4">Raison</th>
+                <th class="py-3 px-4">Statut</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminReportsTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
