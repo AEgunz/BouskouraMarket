@@ -73,16 +73,16 @@
 
       <!-- 4 Main Dual Commerce Tabs -->
       <div class="pt-2 sm:pt-4 flex justify-center gap-2 sm:gap-3 flex-wrap">
-        <button id="tabBtn-classifieds" class="bg-emerald-600 text-white font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition border border-emerald-500/50">
+        <button id="tabBtn-classifieds" onclick="switchMarketplaceTab('classifieds')" class="bg-emerald-600 text-white font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition border border-emerald-500/50">
           <span data-i18n="tab_classifieds">Occasion & Neuf 🏷️</span>
         </button>
-        <button id="tabBtn-food" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
+        <button id="tabBtn-food" onclick="switchMarketplaceTab('food')" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
           <span data-i18n="tab_food">Food & Restos 🍔</span>
         </button>
-        <button id="tabBtn-groceries" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
+        <button id="tabBtn-groceries" onclick="switchMarketplaceTab('groceries')" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
           <span data-i18n="tab_groceries">Épicerie & Hanout 🛒</span>
         </button>
-        <button id="tabBtn-pharmacy" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
+        <button id="tabBtn-pharmacy" onclick="switchMarketplaceTab('pharmacy')" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
           <span data-i18n="tab_pharmacy">Pharmacie & Parapharmacie 💊</span>
         </button>
       </div>
