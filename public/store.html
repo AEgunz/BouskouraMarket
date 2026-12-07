@@ -30,37 +30,11 @@
     </div>
   </header>
 
-  <!-- Store Profile & Cover Header -->
-  <div id="storeHeaderContainer" class="w-full bg-white border-b border-slate-200 relative">
-    <!-- Populated by store.js -->
-  </div>
-
-  <!-- Store Products Section -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
-
-    <!-- Store Category Nav Chips / Search -->
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-slate-200">
-      <div>
-        <h2 class="text-xl font-bold text-slate-900" id="storeSectionTitle">Produits & Menu de la boutique</h2>
-        <p class="text-xs text-slate-500">Sélectionnez vos articles et commandez votre livraison à domicile</p>
-      </div>
-
-      <div class="w-full sm:w-auto flex items-center space-x-2">
-        <div class="relative w-full sm:w-64">
-          <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
-          <input type="text" id="storeProductSearchInput" placeholder="Chercher un produit ou un plat..." class="w-full pl-8 pr-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-emerald-600">
-        </div>
-      </div>
-    </div>
-
-    <!-- Store Category Aisles / Sections Pills Bar -->
-    <div id="storeCategoryPillsBar" class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none w-full border-b border-slate-100">
-      <!-- Populated dynamically by store.js -->
-    </div>
-
-    <!-- Products Grid (2 Cards per line on Mobile) -->
-    <div id="storeProductsGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-      <!-- Populated by store.js -->
+  <!-- Store View Main Workspace Container (Populated dynamically by store.js) -->
+  <main id="storeViewContainer" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full space-y-6">
+    <div class="text-center py-20">
+      <i class="fa-solid fa-spinner fa-spin text-4xl text-emerald-600 mb-3"></i>
+      <p class="text-slate-500 text-sm font-medium">Chargement de la boutique...</p>
     </div>
   </main>
 
@@ -71,7 +45,7 @@
         <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
           <div class="flex items-center space-x-2">
             <i class="fa-solid fa-basket-shopping text-emerald-600 text-xl"></i>
-            <h3 class="font-bold text-slate-900 text-lg" data-i18n="cart_title">Mon Panier de Livraison</h3>
+            <h3 class="font-extrabold text-slate-900 text-lg" data-i18n="cart_title">Mon Panier de Livraison</h3>
           </div>
           <button onclick="toggleCartDrawer()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold">&times;</button>
         </div>
