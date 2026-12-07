@@ -61,40 +61,53 @@ async function initDatabase() {
       queueLimit: 0
     });
 
-    console.log(`[DB] Connected to MySQL database '${dbName}' successfully.`);
-
     const schemaPath = path.join(__dirname, '../../schema.sql');
     if (fs.existsSync(schemaPath)) {
       const schemaSql = fs.readFileSync(schemaPath, 'utf8');
       await mysqlPool.query(schemaSql);
-      console.log('[DB] MySQL Schema & Multi-Vendor tables verified.');
     }
 
+    try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN store_id INT DEFAULT NULL;`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN listing_type VARCHAR(20) DEFAULT 'classified';`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN options JSON DEFAULT NULL;`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN type VARCHAR(50) DEFAULT 'food';`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN category_type VARCHAR(50) DEFAULT 'food';`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN opening_time VARCHAR(10) DEFAULT '09:00';`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN closing_time VARCHAR(10) DEFAULT '23:00';`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN opening_days VARCHAR(50) DEFAULT '7j/7';`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE orders ADD COLUMN attachment_url VARCHAR(255) DEFAULT NULL;`); } catch(e){}
+
     await seedAdminUser(mysqlPool, false);
-    return;
 
-  } catch (error) {
-    console.warn(`[DB Warning] MySQL Connection Failed (${error.message}).`);
-    console.warn(`[DB Fallback] Switching seamlessly to SQLite local storage (bouskoura.db)...`);
+    console.log('[DB] MySQL Database Connected & Schemas Synchronized.');
+  } catch (mysqlErr) {
+    console.warn('[DB Warning] MySQL Connection Failed (' + mysqlErr.message + ').');
+    console.warn('[DB Fallback] Switching seamlessly to SQLite local storage (bouskoura.db)...');
     useSQLite = true;
-  }
 
-  try {
-    const sqlitePath = path.join(__dirname, '../../bouskoura.db');
-    sqliteDb = new sqlite3.Database(sqlitePath);
-
-    await runSqliteQuery('PRAGMA foreign_keys = ON;');
+    const dbPath = path.join(__dirname, '../../bouskoura.db');
+    sqliteDb = new sqlite3.Database(dbPath);
 
     await runSqliteQuery(`
       CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        phone TEXT NOT NULL UNIQUE,
+        phone TEXT UNIQUE NOT NULL,
         neighborhood TEXT NOT NULL,
         password TEXT NOT NULL,
         role TEXT DEFAULT 'user',
         status TEXT DEFAULT 'active',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await runSqliteQuery(`
+      CREATE TABLE IF NOT EXISTS categories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name_fr TEXT NOT NULL,
+        name_ar TEXT NOT NULL,
+        icon TEXT NOT NULL,
+        slug TEXT UNIQUE NOT NULL
       );
     `);
 
@@ -106,29 +119,19 @@ async function initDatabase() {
         type TEXT DEFAULT 'food',
         category_type TEXT DEFAULT 'food',
         neighborhood TEXT NOT NULL,
-        logo TEXT DEFAULT NULL,
-        banner TEXT DEFAULT NULL,
-        description TEXT DEFAULT NULL,
+        logo TEXT,
+        banner TEXT,
+        description TEXT,
         phone TEXT NOT NULL,
         delivery_fee REAL DEFAULT 10.00,
         opening_time TEXT DEFAULT '09:00',
         closing_time TEXT DEFAULT '23:00',
         opening_days TEXT DEFAULT '7j/7',
         is_open INTEGER DEFAULT 1,
-        status TEXT DEFAULT 'pending',
+        status TEXT DEFAULT 'approved',
         is_verified INTEGER DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
-      );
-    `);
-
-    await runSqliteQuery(`
-      CREATE TABLE IF NOT EXISTS categories (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name_fr TEXT NOT NULL,
-        name_ar TEXT NOT NULL,
-        icon TEXT DEFAULT 'fa-tag',
-        slug TEXT NOT NULL UNIQUE
       );
     `);
 
@@ -141,12 +144,12 @@ async function initDatabase() {
         title TEXT NOT NULL,
         description TEXT NOT NULL,
         price REAL NOT NULL,
-        condition_type TEXT NOT NULL,
+        condition_type TEXT DEFAULT 'Neuf',
         category_id INTEGER NOT NULL,
         neighborhood TEXT NOT NULL,
         images TEXT NOT NULL,
         options TEXT DEFAULT NULL,
-        status TEXT DEFAULT 'pending',
+        status TEXT DEFAULT 'approved',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -305,9 +308,6 @@ async function initDatabase() {
     }
 
     console.log('[DB] SQLite Database with Operating Hours & Cover photos ready.');
-
-  } catch (sqliteErr) {
-    console.error('[DB Fatal Error] Could not initialize SQLite database:', sqliteErr.message);
   }
 }
 
@@ -316,8 +316,9 @@ async function seedAdminUser(poolInstance, isSqlite) {
     ? (sql, params) => runSqliteQuery(sql, params)
     : (sql, params) => poolInstance.query(sql, params);
 
-  const [existingAdmin] = await queryFn('SELECT * FROM users WHERE phone = ?', ['0600000000']);
   const hashedAdminPassword = await bcrypt.hash('admin123', 10);
+
+  const [existingAdmin] = await queryFn('SELECT * FROM users WHERE phone = ?', ['0600000000']);
 
   if (existingAdmin.length === 0) {
     await queryFn(
@@ -327,10 +328,13 @@ async function seedAdminUser(poolInstance, isSqlite) {
     console.log('[DB] Created default Admin account: 0600000000 / admin123');
   } else {
     await queryFn(
-      `UPDATE users SET password = ? WHERE phone = ?`,
+      `UPDATE users SET password = ?, role = 'admin' WHERE phone = ?`,
       [hashedAdminPassword, '0600000000']
     );
   }
+
+  // Ensure AYOUB EDDARIF also has admin role
+  await queryFn(`UPDATE users SET role = 'admin' WHERE phone = '0648344089'`);
 }
 
 const initPromise = initDatabase();
