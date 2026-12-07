@@ -1,4 +1,4 @@
-// My Ads & Products Management JavaScript Logic with Super Admin Store Selector
+// My Ads & Products Management JavaScript Logic with 2 Cards Per Line Mobile Grid & Super Admin Controls
 
 let myListingsCache = [];
 
@@ -88,7 +88,7 @@ async function loadMyStoreCard() {
             <a href="/store.html?id=${store.id}" class="bg-white/10 hover:bg-white/20 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition border border-white/20">
               <i class="fa-solid fa-eye me-1"></i> Visiter la Boutique
             </a>
-            <a href="/vendor-dashboard" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow transition">
+            <a href="/dashboard-vendor.html" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow transition">
               <i class="fa-solid fa-gauge me-1"></i> Tableau de Bord Commerçant
             </a>
           </div>
@@ -143,7 +143,7 @@ async function loadMyListings() {
       }
 
       container.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
           ${myListingsCache.map(item => renderMyListingCard(item)).join('')}
         </div>
       `;
@@ -163,79 +163,83 @@ function renderMyListingCard(item) {
   }
   const imageSrc = (imagesArr && imagesArr.length > 0) ? imagesArr[0] : 'https://via.placeholder.com/400x300?text=Pas+d+image';
   const statusBadge = renderStatusBadge(item.status);
+  const curr = getCurrencySymbol();
 
   return `
-    <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between group">
-      <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-        <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover">
-        <span class="absolute top-3 left-3 text-xs font-semibold px-2.5 py-0.5 rounded-full shadow-sm ${item.condition_type === 'Neuf' ? 'badge-neuf' : 'badge-occasion'}">
-          ${item.condition_type === 'Neuf' ? t('new') : t('used')}
-        </span>
-        <div class="absolute top-3 right-3">${statusBadge}</div>
+    <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between group p-2.5 sm:p-4">
+      <div>
+        <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden rounded-xl mb-2">
+          <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover">
+          <span class="absolute top-2 left-2 text-[9px] sm:text-xs font-bold px-2 py-0.5 rounded-md shadow-xs ${item.condition_type === 'Neuf' ? 'badge-neuf' : 'badge-occasion'}">
+            ${item.condition_type === 'Neuf' ? t('new') : t('used')}
+          </span>
+          <div class="absolute top-2 right-2">${statusBadge}</div>
+        </div>
+
+        <span class="text-[9px] sm:text-xs font-bold text-emerald-600 block mb-0.5 truncate">${item.category_name_fr || 'Article'} • ${item.neighborhood}</span>
+        <h3 class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-1 hover:text-emerald-600 transition leading-snug mb-1">
+          <a href="/ad-details.html?id=${item.id}" target="_blank">${item.title}</a>
+        </h3>
+        <p class="text-xs sm:text-base font-extrabold text-slate-900 mb-2">${parseFloat(item.price).toLocaleString()} <span class="text-[9px] sm:text-xs text-emerald-600 font-semibold">${curr}</span></p>
       </div>
 
-      <div class="p-4 flex-1 flex flex-col justify-between">
-        <div>
-          <span class="text-xs font-bold text-emerald-600 block mb-1">${item.category_name_fr || 'Article'} • ${item.neighborhood}</span>
-          <h3 class="font-bold text-slate-800 text-sm line-clamp-2 hover:text-emerald-600 transition mb-2">${item.title}</h3>
-          <p class="text-lg font-extrabold text-slate-900 mb-3">${parseFloat(item.price).toLocaleString()} <span class="text-xs text-emerald-600">MAD</span></p>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
-          <a href="/ad-details.html?id=${item.id}" target="_blank" class="flex-1 text-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2 rounded-xl transition">
-            <i class="fa-solid fa-eye me-1"></i> Voir
-          </a>
-          <button onclick="openEditModal(${item.id})" class="bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs px-2.5 py-2 rounded-xl transition flex items-center">
-            <i class="fa-solid fa-pen-to-square me-1"></i> Modifier
-          </button>
-          <button onclick="deleteMyListing(${item.id})" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs px-2.5 py-2 rounded-xl transition flex items-center">
-            <i class="fa-solid fa-trash me-1"></i> Supprimer
-          </button>
-        </div>
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-[10px] sm:text-xs">
+        <a href="/ad-details.html?id=${item.id}" target="_blank" class="flex-1 text-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-1.5 rounded-lg transition flex items-center justify-center">
+          <i class="fa-solid fa-eye me-1"></i> <span class="hidden sm:inline">Voir</span>
+        </a>
+        <button onclick="openEditModal(${item.id})" class="bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold px-2 py-1.5 rounded-lg transition flex items-center justify-center">
+          <i class="fa-solid fa-pen-to-square me-1"></i> <span class="hidden sm:inline">Modifier</span>
+        </button>
+        <button onclick="deleteMyListing(${item.id})" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-2 py-1.5 rounded-lg transition flex items-center justify-center">
+          <i class="fa-solid fa-trash me-1"></i> <span class="hidden sm:inline">Supprimer</span>
+        </button>
       </div>
     </div>
   `;
 }
 
 function renderStatusBadge(status) {
-  if (status === 'approved') return `<span class="bg-emerald-600 text-white font-bold text-[10px] px-2 py-0.5 rounded-md shadow-sm">✓ Approuvé</span>`;
-  if (status === 'pending') return `<span class="bg-amber-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-md shadow-sm">⏳ En attente</span>`;
-  return `<span class="bg-red-600 text-white font-bold text-[10px] px-2 py-0.5 rounded-md shadow-sm">✕ Rejeté</span>`;
+  if (status === 'approved') {
+    return `<span class="bg-emerald-600/90 text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow-xs"><i class="fa-solid fa-check me-0.5"></i> Approuvé</span>`;
+  } else if (status === 'pending') {
+    return `<span class="bg-amber-500/90 text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow-xs"><i class="fa-solid fa-clock me-0.5"></i> En attente</span>`;
+  } else {
+    return `<span class="bg-red-600/90 text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow-xs"><i class="fa-solid fa-xmark me-0.5"></i> Refusé</span>`;
+  }
 }
 
-function openEditModal(listingId) {
-  const item = myListingsCache.find(l => l.id === listingId);
+function openEditModal(id) {
+  const item = myListingsCache.find(l => l.id === id);
   if (!item) return;
+
+  const modal = document.getElementById('editListingModal');
+  if (!modal) return;
 
   document.getElementById('editListingId').value = item.id;
   document.getElementById('editTitle').value = item.title;
   document.getElementById('editPrice').value = item.price;
-  document.getElementById('editCondition').value = item.condition_type;
   document.getElementById('editNeighborhood').value = item.neighborhood;
+  document.getElementById('editCondition').value = item.condition_type;
+  document.getElementById('editCategory').value = item.category_id;
   document.getElementById('editDescription').value = item.description;
 
-  document.getElementById('editListingModal').classList.remove('hidden');
+  modal.classList.remove('hidden');
 }
 
 function closeEditModal() {
-  document.getElementById('editListingModal').classList.add('hidden');
+  const modal = document.getElementById('editListingModal');
+  if (modal) modal.classList.add('hidden');
 }
 
 async function handleEditFormSubmit(e) {
   e.preventDefault();
-
-  const form = e.target;
   const id = document.getElementById('editListingId').value;
-  const item = myListingsCache.find(l => l.id == id);
-  const category_id = item ? item.category_id : 1;
+  const formData = new FormData(e.target);
 
-  const formData = new FormData(form);
-  formData.append('category_id', category_id);
-
-  const submitBtn = form.querySelector('button[type="submit"]');
+  const submitBtn = e.target.querySelector('button[type="submit"]');
   const originalText = submitBtn.innerHTML;
   submitBtn.disabled = true;
-  submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Enregistrement...`;
+  submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
 
   try {
     const res = await fetch(`/api/listings/${id}`, {
@@ -252,7 +256,7 @@ async function handleEditFormSubmit(e) {
       showAlert(data.message, 'error');
     }
   } catch (err) {
-    showAlert('Erreur lors de la modification de l\'annonce.', 'error');
+    showAlert('Erreur lors de la modification.', 'error');
   } finally {
     submitBtn.disabled = false;
     submitBtn.innerHTML = originalText;
@@ -260,13 +264,18 @@ async function handleEditFormSubmit(e) {
 }
 
 async function deleteMyListing(id) {
-  if (!confirm('Voulez-vous vraiment supprimer cette annonce ?')) return;
+  if (!confirm('Êtes-vous sûr de vouloir supprimer cette annonce ? Cette action est irreversible.')) {
+    return;
+  }
 
   try {
-    const res = await fetch(`/api/listings/${id}`, { method: 'DELETE' });
+    const res = await fetch(`/api/listings/${id}`, {
+      method: 'DELETE'
+    });
+
     const data = await res.json();
     if (data.success) {
-      showAlert('Annonce supprimée avec succès.', 'success');
+      showAlert('Annonce supprimée avec succès !', 'success');
       loadMyListings();
     } else {
       showAlert(data.message, 'error');

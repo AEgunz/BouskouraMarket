@@ -41,7 +41,7 @@
 
         <button id="langToggleBtn" class="text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition text-slate-700 flex items-center shadow-2xs">
           <i class="fa-solid fa-globe text-emerald-600 me-1"></i>
-          <span>AR</span>
+          <span>العربية</span>
         </button>
       </div>
     </div>
@@ -128,15 +128,16 @@
   <!-- Main Marketplace Listings Grid Container -->
   <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full space-y-6">
 
-    <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+    <!-- Section Header with Responsive Clean Counter Badge -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
       <div>
-        <h2 class="text-lg sm:text-2xl font-black text-slate-900" data-i18n="recent_ads">Annonces & Commerces à Bouskoura</h2>
+        <h2 class="text-base sm:text-xl md:text-2xl font-black text-slate-900 leading-tight" data-i18n="recent_ads">Annonces & Commerces à Bouskoura</h2>
       </div>
 
-      <div class="flex items-center space-x-3">
-        <span id="listingsCount" class="bg-emerald-100 text-emerald-800 font-extrabold text-[11px] sm:text-xs px-3 py-1 rounded-full">Chargement...</span>
+      <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+        <span id="listingsCount" class="bg-emerald-100 text-emerald-800 font-extrabold text-[11px] sm:text-xs px-3 py-1 rounded-full whitespace-nowrap">Chargement...</span>
 
-        <select id="sortSelect" class="bg-white border border-slate-200 rounded-xl text-xs font-semibold px-2.5 py-1.5 focus:outline-none focus:border-emerald-600 text-slate-700">
+        <select id="sortSelect" class="bg-white border border-slate-200 rounded-xl text-xs font-semibold px-2 py-1.5 focus:outline-none focus:border-emerald-600 text-slate-700">
           <option value="newest">Plus récents</option>
           <option value="price_asc">Prix croissant</option>
           <option value="price_desc">Prix décroissant</option>

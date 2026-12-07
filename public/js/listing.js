@@ -95,7 +95,7 @@ function renderQuickFilterPills() {
     { id: 'promo', label: isAr ? '🏷️ تخفيضات وعروض %' : '🏷️ Offres & Promos %' },
     { id: '1', label: isAr ? '💻 إلكترونيات' : '💻 Électronique' },
     { id: '2', label: isAr ? '🚗 سيارات' : '🚗 Véhicules' },
-    { id: '3', label: isAr ? '🛋️ أثاث' : '🛋️ Meubles' },
+    { id: '3', label: isAr ? '<ctrl42> أثاث' : '<ctrl42> Meubles' },
     { id: '4', label: isAr ? '👕 موضة' : '👕 Mode' },
     { id: '8', label: isAr ? '🍔 مطاعم' : '🍔 Restos & Food' },
     { id: '9', label: isAr ? '🛒 بقالة' : '🛒 Épicerie' },
@@ -316,12 +316,12 @@ async function loadStoresAndProducts(type, queryParams) {
 
       if (countEl) {
         const storeLabel = targetType === 'food'
-          ? (isAr ? 'مطاعم ومحلات الأكل' : 'commerces food')
+          ? (isAr ? 'مطعم' : 'restos')
           : (targetType === 'grocery'
-            ? (isAr ? 'محلات البقالة' : 'boutiques épicerie')
-            : (isAr ? 'صيدليات ومحلات البارافارماسي' : 'pharmacies & parapharmacies'));
+            ? (isAr ? 'بقالة' : 'épiceries')
+            : (isAr ? 'صيدلية' : 'pharmacies'));
 
-        countEl.textContent = `${stores.length} ${storeLabel} • ${filteredProducts.length} ${isAr ? 'منتجات' : 'produits'}`;
+        countEl.textContent = `${stores.length} ${storeLabel} (${filteredProducts.length} ${isAr ? 'منتج' : 'produits'})`;
       }
 
       let html = '';
