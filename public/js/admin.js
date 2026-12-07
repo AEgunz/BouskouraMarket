@@ -1,4 +1,4 @@
-// Admin Dashboard Logic (Listings, Stores, Orders, Users, Reports & Role Switcher)
+// Admin Dashboard Logic (Listings, Stores, Orders, Users, Reports, Role Switcher & Delete Powers)
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('adminDashboard')) return;
@@ -142,7 +142,7 @@ async function deleteListingAdmin(id) {
   }
 }
 
-// STORES MANAGEMENT
+// STORES MANAGEMENT (WITH DELETE POWERS)
 async function loadAdminStores() {
   const container = document.getElementById('adminStoresTable');
   if (!container) return;
@@ -177,8 +177,14 @@ async function loadAdminStores() {
           </td>
           <td class="py-3 px-4 text-xs">${renderStatusBadge(s.status)}</td>
           <td class="py-3 px-4 text-right space-x-1">
-            ${s.status !== 'approved' ? `<button onclick="updateStoreStatus(${s.id}, 'approved')" class="bg-emerald-600 text-white text-xs px-2.5 py-1 rounded font-medium">Approuver</button>` : ''}
-            ${s.status !== 'rejected' ? `<button onclick="updateStoreStatus(${s.id}, 'rejected')" class="bg-amber-500 text-white text-xs px-2.5 py-1 rounded font-medium">Rejeter</button>` : ''}
+            <a href="/dashboard-vendor.html?store_id=${s.id}" target="_blank" class="bg-purple-600 hover:bg-purple-700 text-white text-xs px-2.5 py-1 rounded font-medium inline-block">
+              <i class="fa-solid fa-gauge me-1"></i> Gérer
+            </a>
+            ${s.status !== 'approved' ? `<button onclick="updateStoreStatus(${s.id}, 'approved')" class="bg-emerald-600 text-white text-xs px-2 py-1 rounded font-medium">Approuver</button>` : ''}
+            ${s.status !== 'rejected' ? `<button onclick="updateStoreStatus(${s.id}, 'rejected')" class="bg-amber-500 text-white text-xs px-2 py-1 rounded font-medium">Rejeter</button>` : ''}
+            <button onclick="deleteStoreAdmin(${s.id}, '${s.name.replace(/'/g, "\\'")}')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2 py-1 rounded font-medium">
+              <i class="fa-solid fa-trash me-0.5"></i> Supprimer
+            </button>
           </td>
         </tr>
       `).join('');
@@ -223,6 +229,24 @@ async function toggleStoreVerification(id, is_verified) {
   }
 }
 
+async function deleteStoreAdmin(id, name) {
+  if (!confirm(`Voulez-vous vraiment supprimer définitivement la boutique "${name}" ?`)) return;
+
+  try {
+    const res = await fetch(`/api/admin/stores/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(data.message, 'success');
+      loadAdminStores();
+      loadAdminStats();
+    } else {
+      showAlert(data.message, 'error');
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la suppression de la boutique.', 'error');
+  }
+}
+
 // ORDERS MANAGEMENT
 async function loadAdminOrders() {
   const container = document.getElementById('adminOrdersTable');
@@ -254,7 +278,7 @@ async function loadAdminOrders() {
   }
 }
 
-// Load Users with Role Switcher Dropdown
+// Load Users with Role Switcher & Delete Powers
 async function loadAdminUsers() {
   const container = document.getElementById('adminUsersTable');
   if (!container) return;
@@ -279,13 +303,16 @@ async function loadAdminUsers() {
           <td class="py-3 px-4 text-xs">
             <span class="${u.status === 'active' ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold'}">${u.status}</span>
           </td>
-          <td class="py-3 px-4 text-right">
+          <td class="py-3 px-4 text-right space-x-1">
             ${u.id !== 1 ? `
               ${u.status === 'active' ? `
-                <button onclick="updateUserStatus(${u.id}, 'banned')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded font-medium">Bannir</button>
+                <button onclick="updateUserStatus(${u.id}, 'banned')" class="bg-amber-500 hover:bg-amber-600 text-white text-xs px-2 py-1 rounded font-medium">Bannir</button>
               ` : `
-                <button onclick="updateUserStatus(${u.id}, 'active')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded font-medium">Débannir</button>
+                <button onclick="updateUserStatus(${u.id}, 'active')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2 py-1 rounded font-medium">Débannir</button>
               `}
+              <button onclick="deleteUserAdmin(${u.id}, '${u.name.replace(/'/g, "\\'")}')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2 py-1 rounded font-medium">
+                <i class="fa-solid fa-trash me-0.5"></i> Supprimer
+              </button>
             ` : '<span class="text-xs text-slate-400">Super Admin</span>'}
           </td>
         </tr>
@@ -329,6 +356,24 @@ async function updateUserStatus(id, status) {
     }
   } catch (err) {
     showAlert('Erreur lors de la mise à jour de l\'utilisateur.', 'error');
+  }
+}
+
+async function deleteUserAdmin(id, name) {
+  if (!confirm(`Voulez-vous vraiment supprimer définitivement l'utilisateur "${name}" et toutes ses annonces/données ?`)) return;
+
+  try {
+    const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(data.message, 'success');
+      loadAdminUsers();
+      loadAdminStats();
+    } else {
+      showAlert(data.message, 'error');
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la suppression de l\'utilisateur.', 'error');
   }
 }
 

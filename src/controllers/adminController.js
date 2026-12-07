@@ -142,6 +142,18 @@ exports.toggleStoreVerification = async (req, res) => {
   }
 };
 
+// Delete store as admin
+exports.deleteStoreAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    await db.query('DELETE FROM stores WHERE id = ?', [id]);
+    res.json({ success: true, message: 'Boutique supprimée avec succès.' });
+  } catch (error) {
+    console.error('Erreur deleteStoreAdmin:', error);
+    res.status(500).json({ success: false, message: 'Erreur lors de la suppression de la boutique.' });
+  }
+};
+
 // Get all orders across Bouskoura
 exports.getAdminOrders = async (req, res) => {
   try {
@@ -220,6 +232,22 @@ exports.updateUserRole = async (req, res) => {
   } catch (error) {
     console.error('Erreur updateUserRole:', error);
     res.status(500).json({ success: false, message: 'Erreur serveur.' });
+  }
+};
+
+// Delete user as admin
+exports.deleteUserAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (parseInt(id) === 1) {
+      return res.status(400).json({ success: false, message: 'Impossible de supprimer le compte administrateur principal.' });
+    }
+
+    await db.query('DELETE FROM users WHERE id = ?', [id]);
+    res.json({ success: true, message: 'Utilisateur et ses données supprimés avec succès.' });
+  } catch (error) {
+    console.error('Erreur deleteUserAdmin:', error);
+    res.status(500).json({ success: false, message: 'Erreur lors de la suppression de l\'utilisateur.' });
   }
 };
 
