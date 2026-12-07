@@ -236,10 +236,10 @@ async function loadListings(queryParams = {}) {
   }
 }
 
-// Load Food Section Hierarchy:
+// Load Food Section Hierarchy with ZERO duplication:
 // 1. TOP SECTION: Food Category Quick Filter Chips Bar (directly underneath "Annonces & Commerces à Bouskoura")
-// 2. FEATURED FOODS & TOP BRANDS STRIP / CAROUSEL (Horizontal Scroll)
-// 3. FOOD DISHES GRID (2-cols on mobile)
+// 2. FEATURED FOODS & TOP BRANDS STRIP / CAROUSEL (Top 3 featured dishes)
+// 3. FOOD DISHES GRID (Remaining distinct dishes, 2-cols on mobile)
 // 4. BOTTOM SECTION: Food Stores List (Mobile: Wide horizontal rectangle cards stacked vertically. Desktop: Responsive grid)
 async function loadStoresAndProducts(type, queryParams) {
   const grid = document.getElementById('listingsGrid');
@@ -273,6 +273,19 @@ async function loadStoresAndProducts(type, queryParams) {
       }
 
       let html = '';
+
+      // Separate featured products from main grid products to eliminate ANY duplication
+      let featuredProducts = [];
+      let gridProducts = filteredProducts;
+
+      if (type === 'food' && filteredProducts.length > 2) {
+        featuredProducts = filteredProducts.slice(0, 3);
+        const featuredIds = featuredProducts.map(p => p.id);
+        gridProducts = filteredProducts.filter(p => !featuredIds.includes(p.id));
+
+        // Fallback if remaining products is empty
+        if (gridProducts.length === 0) gridProducts = filteredProducts;
+      }
 
       // 1. FOOD CATEGORIES QUICK FILTER CHIPS BAR (Directly underneath "Annonces & Commerces à Bouskoura")
       if (type === 'food') {
@@ -327,7 +340,7 @@ async function loadStoresAndProducts(type, queryParams) {
       }
 
       // 2. FEATURED FOODS & TOP BRANDS STRIP / CAROUSEL
-      if (type === 'food' && filteredProducts.length > 0) {
+      if (type === 'food' && featuredProducts.length > 0) {
         html += `
           <div class="col-span-full mb-6">
             <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
@@ -344,17 +357,17 @@ async function loadStoresAndProducts(type, queryParams) {
             </div>
 
             <div class="flex overflow-x-auto space-x-3.5 ${isAr ? 'space-x-reverse' : ''} pb-3 pt-1 snap-x scroll-smooth scrollbar-none">
-              ${filteredProducts.slice(0, 10).map((prod, idx) => renderFeaturedFoodCard(prod, idx)).join('')}
+              ${featuredProducts.map((prod, idx) => renderFeaturedFoodCard(prod, idx)).join('')}
             </div>
           </div>
         `;
       }
 
-      // 3. FOOD DISHES GRID (2-cols on mobile)
+      // 3. FOOD DISHES GRID (Distinct remaining products, 2-cols on mobile)
       html += `
         <div class="col-span-full mb-8">
           <div id="foodDishesGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
-            ${filteredProducts.map(prod => renderFoodProductCard(prod)).join('')}
+            ${gridProducts.map(prod => renderFoodProductCard(prod)).join('')}
           </div>
         </div>
       `;

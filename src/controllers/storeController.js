@@ -100,22 +100,24 @@ exports.getStoreById = async (req, res) => {
   }
 };
 
-// Apply to open a store
+// Apply to open a store (supports logo & cover_image uploads)
 exports.createStore = async (req, res) => {
   try {
     const { name, type, category_type, neighborhood, description, phone, delivery_fee } = req.body;
     const storeCat = category_type || type || 'food';
     const ownerId = req.user.id;
-    const logo = (req.processedImages && req.processedImages.length > 0) ? req.processedImages[0] : 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200';
+
+    const logo = req.processedLogo || (req.processedImages && req.processedImages.length > 0 ? req.processedImages[0] : 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200');
+    const banner = req.processedCover || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200';
 
     if (!name || !neighborhood || !phone) {
       return res.status(400).json({ success: false, message: 'Tous les champs obligatoires doivent être remplis.' });
     }
 
     const [result] = await db.query(
-      `INSERT INTO stores (owner_id, name, type, category_type, neighborhood, logo, description, phone, delivery_fee, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
-      [ownerId, name.trim(), storeCat, storeCat, neighborhood.trim(), logo, description ? description.trim() : null, phone.trim(), parseFloat(delivery_fee || 10.00)]
+      `INSERT INTO stores (owner_id, name, type, category_type, neighborhood, logo, banner, description, phone, delivery_fee, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
+      [ownerId, name.trim(), storeCat, storeCat, neighborhood.trim(), logo, banner, description ? description.trim() : null, phone.trim(), parseFloat(delivery_fee || 10.00)]
     );
 
     await db.query('UPDATE users SET role = "store_owner" WHERE id = ?', [ownerId]);
@@ -128,6 +130,52 @@ exports.createStore = async (req, res) => {
   } catch (error) {
     console.error('Erreur createStore:', error);
     res.status(500).json({ success: false, message: 'Erreur lors de la création de la boutique: ' + error.message });
+  }
+};
+
+// Update Store Settings & Cover Photo
+exports.updateStoreSettings = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    const { name, description, phone, delivery_fee, neighborhood } = req.body;
+
+    const [stores] = await db.query('SELECT * FROM stores WHERE id = ?', [id]);
+    if (stores.length === 0) {
+      return res.status(404).json({ success: false, message: 'Boutique introuvable.' });
+    }
+
+    const store = stores[0];
+    if (store.owner_id !== userId && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Non autorisé.' });
+    }
+
+    const logo = req.processedLogo || store.logo;
+    const banner = req.processedCover || store.banner;
+
+    await db.query(
+      `UPDATE stores SET name = ?, description = ?, phone = ?, delivery_fee = ?, neighborhood = ?, logo = ?, banner = ? WHERE id = ?`,
+      [
+        name ? name.trim() : store.name,
+        description ? description.trim() : store.description,
+        phone ? phone.trim() : store.phone,
+        delivery_fee ? parseFloat(delivery_fee) : store.delivery_fee,
+        neighborhood ? neighborhood.trim() : store.neighborhood,
+        logo,
+        banner,
+        id
+      ]
+    );
+
+    res.json({
+      success: true,
+      message: 'Photos et informations de la boutique mises à jour avec succès !',
+      logo,
+      banner
+    });
+  } catch (error) {
+    console.error('Erreur updateStoreSettings:', error);
+    res.status(500).json({ success: false, message: 'Erreur lors de la mise à jour.' });
   }
 };
 
@@ -161,7 +209,7 @@ exports.toggleStoreOpenStatus = async (req, res) => {
   }
 };
 
-// Add product to store with Dynamic Multi-Row Extras (Name, Price, Image)
+// Add product to store with Dynamic Multi-Row Extras
 exports.addStoreProduct = async (req, res) => {
   try {
     const { id } = req.params;

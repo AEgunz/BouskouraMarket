@@ -29,6 +29,7 @@ const uploadMultiple = upload.fields([
   { name: 'attachment', maxCount: 1 },
   { name: 'logo', maxCount: 1 },
   { name: 'banner', maxCount: 1 },
+  { name: 'cover_image', maxCount: 1 },
   { name: 'option_images', maxCount: 10 }
 ]);
 
@@ -53,6 +54,36 @@ const processImages = async (req, res, next) => {
             req.processedImages.push(`/uploads/${filename}`);
           }
         }
+      }
+
+      // Process single logo
+      if (req.files.logo && req.files.logo.length > 0) {
+        const file = req.files.logo[0];
+        if (file.mimetype.startsWith('image/')) {
+          const filename = `logo-${Date.now()}-${Math.round(Math.random() * 1e9)}.webp`;
+          const filepath = path.join(uploadDir, filename);
+
+          await sharp(file.buffer)
+            .resize(400, 400, { fit: 'cover' })
+            .webp({ quality: 85 })
+            .toFile(filepath);
+
+          req.processedLogo = `/uploads/${filename}`;
+        }
+      }
+
+      // Process cover photo / banner
+      const coverFile = (req.files.cover_image && req.files.cover_image[0]) || (req.files.banner && req.files.banner[0]);
+      if (coverFile && coverFile.mimetype.startsWith('image/')) {
+        const filename = `cover-${Date.now()}-${Math.round(Math.random() * 1e9)}.webp`;
+        const filepath = path.join(uploadDir, filename);
+
+        await sharp(coverFile.buffer)
+          .resize(1600, 800, { fit: 'cover' })
+          .webp({ quality: 85 })
+          .toFile(filepath);
+
+        req.processedCover = `/uploads/${filename}`;
       }
 
       // Process option images

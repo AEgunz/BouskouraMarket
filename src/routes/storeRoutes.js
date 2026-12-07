@@ -8,6 +8,7 @@ router.get('/', storeController.getStores);
 router.get('/my-store', authenticateToken, storeController.getMyStore);
 router.get('/:id', storeController.getStoreById);
 router.post('/', authenticateToken, uploadMultiple, processImages, storeController.createStore);
+router.put('/:id/settings', authenticateToken, uploadMultiple, processImages, storeController.updateStoreSettings);
 router.put('/:id/toggle-open', authenticateToken, storeController.toggleStoreOpenStatus);
 router.post('/:id/products', authenticateToken, uploadMultiple, processImages, storeController.addStoreProduct);
 router.post('/:id/orders', optionalAuth, storeController.placeStoreOrder);

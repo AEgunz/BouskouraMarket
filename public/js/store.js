@@ -1,4 +1,4 @@
-// Store Profile & Grouped Menu Sections JavaScript Logic
+// Store Profile, Grouped Menu Sections, Cover Photo Upload & Settings
 
 let currentStore = null;
 window.currentStoreProducts = [];
@@ -27,7 +27,7 @@ function addStoreProductToCart(productId) {
   }
 }
 
-// Render Store Creation Application Form
+// Render Store Creation Application Form with Logo & Cover Photo options
 function renderCreateStoreForm() {
   const container = document.getElementById('storeViewContainer');
   container.innerHTML = `
@@ -45,7 +45,7 @@ function renderCreateStoreForm() {
       <form id="createStoreForm" enctype="multipart/form-data" class="space-y-5">
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nom du Commerce / Boutique / Pharmacie / Imprimerie *</label>
-          <input type="text" name="name" required placeholder="ex: PrintExpress Custom & Design" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+          <input type="text" name="name" required placeholder="ex: Snack & Grill Ville Verte" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -81,7 +81,7 @@ function renderCreateStoreForm() {
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Frais de livraison (MAD)</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Frais de livraison (DH)</label>
             <input type="number" step="1" name="delivery_fee" value="10" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
           </div>
         </div>
@@ -91,9 +91,15 @@ function renderCreateStoreForm() {
           <textarea name="description" rows="3" placeholder="Présentez vos spécialités, horaires et services..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></textarea>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Logo / Image du commerce</label>
-          <input type="file" name="images" accept="image/*" class="w-full text-xs text-slate-500">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Logo / Image du commerce</label>
+            <input type="file" name="logo" accept="image/*" class="w-full text-xs text-slate-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Photo de Couverture (Banner Header)</label>
+            <input type="file" name="cover_image" accept="image/*" class="w-full text-xs text-slate-500">
+          </div>
         </div>
 
         <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition text-sm">
@@ -129,7 +135,7 @@ async function handleCreateStoreSubmit(e) {
   }
 }
 
-// Load Store Profile with Grouped Menu Sections & Products
+// Load Store Profile with Cover Banner Header & Grouped Menu Sections
 async function loadStoreProfile(storeId) {
   const container = document.getElementById('storeViewContainer');
 
@@ -147,14 +153,17 @@ async function loadStoreProfile(storeId) {
     window.currentStoreProducts = products;
     const isOwner = currentUser && (currentUser.id === currentStore.owner_id || currentUser.role === 'admin');
 
-    const logo = currentStore.logo || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200';
+    const logoUrl = currentStore.logo || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300';
+    const coverUrl = currentStore.banner || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200';
+    const curr = getCurrencySymbol();
+    const isAr = currentLang === 'ar';
 
     // Group products by menu section (Pizzas, Tacos, Burgers, Boissons, etc.)
     const groupedProducts = {};
     products.forEach(p => {
       const section = (p.condition_type && p.condition_type !== 'Neuf' && p.condition_type !== 'Occasion')
         ? p.condition_type
-        : 'Menu Principal';
+        : (isAr ? 'القائمة الرئيسية' : 'Menu Principal');
       if (!groupedProducts[section]) groupedProducts[section] = [];
       groupedProducts[section].push(p);
     });
@@ -162,21 +171,27 @@ async function loadStoreProfile(storeId) {
     const sectionNames = Object.keys(groupedProducts);
 
     container.innerHTML = `
-      <!-- Store Hero Banner Header -->
+      <!-- Store Hero Cover Photo Banner Header -->
       <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden mb-8">
-        <div class="h-32 sm:h-44 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-900 relative"></div>
+        <div class="h-44 sm:h-64 w-full bg-cover bg-center relative" style="background-image: url('${coverUrl}')">
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/30 to-transparent"></div>
+        </div>
+
         <div class="px-6 pb-6 pt-4 relative">
           <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-16 sm:-mt-20 mb-4">
-            <img src="${logo}" class="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl object-cover border-4 border-white shadow-lg bg-white shrink-0">
+            <img src="${logoUrl}" class="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl object-cover border-4 border-white shadow-lg bg-white shrink-0">
 
-            <div class="flex items-center space-x-2 shrink-0">
+            <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''} shrink-0">
               ${isOwner ? `
-                <button onclick="openAddProductModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow transition flex items-center space-x-1">
-                  <i class="fa-solid fa-plus-circle me-1"></i> Ajouter un produit / plat
+                <button onclick="openEditStoreSettingsModal()" class="bg-slate-900 hover:bg-black text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow transition flex items-center">
+                  <i class="fa-solid fa-camera me-1.5 text-emerald-400"></i> ${isAr ? 'تعديل صورة الغلاف' : 'Modifier la Photo de Couverture'}
+                </button>
+                <button onclick="openAddProductModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow transition flex items-center">
+                  <i class="fa-solid fa-plus-circle me-1"></i> ${isAr ? 'إضافة منتج' : 'Ajouter un produit'}
                 </button>
               ` : ''}
               <span class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-3 py-2 rounded-xl">
-                ${t('delivery')}: ${parseFloat(currentStore.delivery_fee).toFixed(0)} MAD
+                ${t('delivery')}: ${parseFloat(currentStore.delivery_fee).toFixed(0)} ${curr}
               </span>
             </div>
           </div>
@@ -185,6 +200,7 @@ async function loadStoreProfile(storeId) {
             <div class="flex flex-wrap items-center gap-2 mb-1">
               <h1 class="text-2xl sm:text-3xl font-black text-slate-900">${currentStore.name}</h1>
               ${currentStore.is_verified ? `<span class="bg-emerald-600 text-white text-xs px-2.5 py-0.5 rounded-md font-bold flex items-center"><i class="fa-solid fa-circle-check me-1"></i> ${t('verified')}</span>` : ''}
+              <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">🟢 ${isAr ? 'مفتوح' : 'Ouvert'}</span>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-3">
               <span><i class="fa-solid fa-location-dot text-emerald-600 me-1"></i> ${currentStore.neighborhood}, Bouskoura</span>
@@ -197,7 +213,7 @@ async function loadStoreProfile(storeId) {
 
       <!-- Quick Menu Section Navigation Filter Pills -->
       ${sectionNames.length > 1 ? `
-        <div class="flex overflow-x-auto space-x-2 pb-4 mb-6 scrollbar-none">
+        <div class="flex overflow-x-auto space-x-2 ${isAr ? 'space-x-reverse' : ''} pb-4 mb-6 scrollbar-none">
           ${sectionNames.map(s => `
             <a href="#section-${s.replace(/\s+/g, '-')}" class="bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold text-xs px-4 py-2 rounded-xl border border-slate-200 transition shrink-0 shadow-xs">
               ${s} (${groupedProducts[s].length})
@@ -209,7 +225,7 @@ async function loadStoreProfile(storeId) {
       ${products.length === 0 ? `
         <div class="bg-white rounded-2xl p-12 text-center border border-slate-200">
           <i class="fa-solid fa-basket-shopping text-4xl text-slate-300 mb-2"></i>
-          <p class="text-sm font-semibold text-slate-600">Aucun produit au menu pour le moment.</p>
+          <p class="text-sm font-semibold text-slate-600">${isAr ? 'لا توجد منتجات في قائمة الطعام حالياً.' : 'Aucun produit au menu pour le moment.'}</p>
         </div>
       ` : `
         <div class="space-y-10">
@@ -219,25 +235,25 @@ async function loadStoreProfile(storeId) {
                 <span class="w-3 h-3 rounded-full bg-emerald-600 me-2.5"></span> ${sName}
               </h3>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
                 ${groupedProducts[sName].map(p => `
-                  <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between p-4">
+                  <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between p-2.5 sm:p-4">
                     <div>
-                      <img src="${(p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/300'}" class="w-full aspect-[4/3] rounded-xl object-cover mb-3">
-                      <h3 class="font-bold text-slate-800 text-base line-clamp-1">${p.title}</h3>
-                      <p class="text-xs text-slate-500 line-clamp-2 mt-1 mb-2">${p.description}</p>
+                      <img src="${(p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/300'}" class="w-full aspect-[4/3] rounded-xl object-cover mb-2">
+                      <h3 class="font-bold text-slate-800 text-xs sm:text-base line-clamp-1">${p.title}</h3>
+                      <p class="text-[10px] sm:text-xs text-slate-500 line-clamp-2 mt-0.5 mb-2">${p.description}</p>
 
                       ${p.options && p.options.length > 0 ? `
-                        <div class="mt-2 flex flex-wrap gap-1 mb-3">
-                          ${p.options.map(opt => `<span class="bg-amber-50 text-amber-800 text-[10px] font-semibold px-2 py-0.5 rounded border border-amber-200/60">+ ${opt.name} ${opt.price > 0 ? `(${opt.price} MAD)` : ''}</span>`).join('')}
+                        <div class="mt-1 flex flex-wrap gap-1 mb-2">
+                          ${p.options.map(opt => `<span class="bg-amber-50 text-amber-800 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-amber-200/60">+ ${opt.name} ${opt.price > 0 ? `(${opt.price} ${curr})` : ''}</span>`).join('')}
                         </div>
                       ` : ''}
                     </div>
 
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <span class="text-lg font-extrabold text-emerald-600">${parseFloat(p.price).toLocaleString()} <span class="text-xs">MAD</span></span>
-                      <button onclick="addStoreProductToCart(${p.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-sm transition flex items-center space-x-1">
-                        <i class="fa-solid fa-plus me-1"></i> ${t('add_to_cart')}
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                      <span class="text-xs sm:text-lg font-extrabold text-emerald-600">${parseFloat(p.price).toLocaleString()} <span class="text-[9px] sm:text-xs">${curr}</span></span>
+                      <button onclick="addStoreProductToCart(${p.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl shadow-sm transition flex items-center">
+                        <i class="fa-solid fa-plus me-1"></i> ${isAr ? 'أضف' : 'Ajouter'}
                       </button>
                     </div>
                   </div>
@@ -249,122 +265,128 @@ async function loadStoreProfile(storeId) {
       `}
     `;
 
-    const addProdForm = document.getElementById('addProductForm');
-    if (addProdForm) {
-      addProdForm.addEventListener('submit', handleAddProductSubmit);
-    }
-
   } catch (err) {
     console.error('Error loading store profile:', err);
   }
 }
 
-function openAddProductModal() {
-  document.getElementById('addProductModal').classList.remove('hidden');
-}
-
-function closeAddProductModal() {
-  document.getElementById('addProductModal').classList.add('hidden');
-}
-
-async function handleAddProductSubmit(e) {
-  e.preventDefault();
+// STORE SETTINGS & COVER PHOTO EDIT MODAL
+function openEditStoreSettingsModal() {
   if (!currentStore) return;
 
-  const formData = new FormData(e.target);
-  try {
-    const res = await fetch(`/api/stores/${currentStore.id}/products`, {
-      method: 'POST',
-      body: formData
-    });
-    const data = await res.json();
-    if (data.success) {
-      showAlert('Produit ajouté au menu !', 'success');
-      closeAddProductModal();
-      loadStoreProfile(currentStore.id);
-    } else {
-      showAlert(data.message, 'error');
+  let modal = document.getElementById('editStoreSettingsModal');
+  if (!modal) {
+    modal = createEditStoreSettingsModalElement();
+  }
+
+  document.getElementById('editStoreName').value = currentStore.name;
+  document.getElementById('editStorePhone').value = currentStore.phone;
+  document.getElementById('editStoreFee').value = currentStore.delivery_fee;
+  document.getElementById('editStoreDesc').value = currentStore.description || '';
+  document.getElementById('editStoreNeighborhood').value = currentStore.neighborhood;
+
+  modal.classList.remove('hidden');
+}
+
+function closeEditStoreSettingsModal() {
+  const modal = document.getElementById('editStoreSettingsModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function createEditStoreSettingsModalElement() {
+  const modalDiv = document.createElement('div');
+  modalDiv.id = 'editStoreSettingsModal';
+  modalDiv.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden';
+  const isAr = currentLang === 'ar';
+
+  modalDiv.innerHTML = `
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in ${isAr ? 'text-right' : 'text-left'} max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h3 class="font-bold text-slate-900 text-base">${isAr ? 'تحديث معلومات وصورة غلاف المتجر' : 'Modifier les Photos & Infos de la Boutique'}</h3>
+        <button onclick="closeEditStoreSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="editStoreSettingsForm" enctype="multipart/form-data" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'اسم المتجر *' : 'Nom de la Boutique *'}</label>
+          <input type="text" id="editStoreName" name="name" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'الهاتف *' : 'Téléphone *'}</label>
+            <input type="text" id="editStorePhone" name="phone" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'مصاريف التوصيل' : 'Frais de livraison'}</label>
+            <input type="number" id="editStoreFee" name="delivery_fee" step="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'الحي *' : 'Quartier *'}</label>
+          <select id="editStoreNeighborhood" name="neighborhood" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+            <option value="Ville Verte">Ville Verte</option>
+            <option value="Bouskoura Centre">Bouskoura Centre</option>
+            <option value="Victoria">Victoria</option>
+            <option value="Ennassr">Ennassr</option>
+            <option value="Oulad Saleh">Oulad Saleh</option>
+            <option value="Bouskoura Forêt">Bouskoura Forêt</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'وصف المتجر' : 'Description'}</label>
+          <textarea id="editStoreDesc" name="description" rows="2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"></textarea>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">🖼️ ${isAr ? 'تغيير صورة الغلاف (Banner Header Photo)' : 'Image de Couverture de la Boutique (Banner Header)'}</label>
+            <input type="file" name="cover_image" accept="image/*" class="w-full text-xs text-slate-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">📷 ${isAr ? 'تغيير شعار المتجر (Logo)' : 'Changer le Logo de la Boutique'}</label>
+            <input type="file" name="logo" accept="image/*" class="w-full text-xs text-slate-500">
+          </div>
+        </div>
+
+        <div class="flex space-x-2 pt-4">
+          <button type="button" onclick="closeEditStoreSettingsModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
+            ${isAr ? 'إلغاء' : 'Annuler'}
+          </button>
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition">
+            ${isAr ? 'حفظ التغييرات' : 'Enregistrer'}
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modalDiv);
+
+  document.getElementById('editStoreSettingsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentStore) return;
+
+    const formData = new FormData(e.target);
+    try {
+      const res = await fetch(`/api/stores/${currentStore.id}/settings`, {
+        method: 'PUT',
+        body: formData
+      });
+      const data = await res.json();
+      if (data.success) {
+        showAlert(isAr ? 'تم تحديث معلومات وصورة الغلاف بنجاح!' : 'Photos et infos de la boutique mises à jour !', 'success');
+        closeEditStoreSettingsModal();
+        loadStoreProfile(currentStore.id);
+      } else {
+        showAlert(data.message, 'error');
+      }
+    } catch (err) {
+      showAlert('Erreur lors de la mise à jour.', 'error');
     }
-  } catch (err) {
-    showAlert('Erreur lors de l\'ajout du produit.', 'error');
-  }
-}
+  });
 
-// CART DRAWER & CHECKOUT
-function openCartDrawer() {
-  renderCartDrawer();
-  document.getElementById('cartDrawerModal').classList.remove('hidden');
-}
-
-function closeCartDrawer() {
-  document.getElementById('cartDrawerModal').classList.add('hidden');
-}
-
-function toggleCheckoutForm() {
-  if (cart.items.length === 0) {
-    showAlert('Votre panier est vide.', 'error');
-    return;
-  }
-  const formBox = document.getElementById('checkoutFormBox');
-  formBox.classList.toggle('hidden');
-
-  if (currentUser) {
-    document.getElementById('custName').value = currentUser.name;
-    document.getElementById('custPhone').value = currentUser.phone;
-    document.getElementById('custNeighborhood').value = currentUser.neighborhood;
-  }
-}
-
-async function submitDeliveryOrder() {
-  if (cart.items.length === 0 || !cart.store) {
-    showAlert('Votre panier est vide.', 'error');
-    return;
-  }
-
-  const name = document.getElementById('custName').value.trim();
-  const phone = document.getElementById('custPhone').value.trim();
-  const neighborhood = document.getElementById('custNeighborhood').value;
-  const address = document.getElementById('custAddress').value.trim();
-
-  if (!name || !phone || !address) {
-    showAlert('Veuillez remplir votre nom, téléphone et adresse exacte.', 'error');
-    return;
-  }
-
-  const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const deliveryFee = parseFloat(cart.store.delivery_fee || 10);
-  const totalPrice = subtotal + deliveryFee;
-
-  const orderPayload = {
-    store_id: cart.store.id,
-    customer_name: name,
-    customer_phone: phone,
-    neighborhood: neighborhood,
-    delivery_address: address,
-    items: cart.items,
-    subtotal: subtotal,
-    delivery_fee: deliveryFee,
-    total_price: totalPrice
-  };
-
-  try {
-    const res = await fetch(`/api/stores/${cart.store.id}/orders`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(orderPayload)
-    });
-
-    const data = await res.json();
-    if (data.success) {
-      showAlert('Commande envoyée au livreur avec succès !', 'success');
-      cart = { store: null, items: [] };
-      saveCart();
-      updateCartBadge();
-      closeCartDrawer();
-    } else {
-      showAlert(data.message, 'error');
-    }
-  } catch (err) {
-    showAlert('Erreur lors de l\'envoi de la commande.', 'error');
-  }
+  return modalDiv;
 }

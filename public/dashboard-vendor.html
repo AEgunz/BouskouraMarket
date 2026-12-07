@@ -33,7 +33,7 @@
   <!-- Vendor Main Workspace -->
   <main class="max-w-7xl mx-auto px-4 py-8 flex-1 w-full space-y-8">
 
-    <!-- Store Header & Open/Closed Status Card -->
+    <!-- Store Header Card with Cover Photo Edit Button -->
     <div id="vendorStoreHeader" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
       <div class="flex items-center space-x-4">
         <img id="vendorStoreLogo" src="https://via.placeholder.com/100" alt="Logo Boutique" class="w-16 h-16 rounded-2xl object-cover border border-slate-200">
@@ -43,8 +43,11 @@
         </div>
       </div>
 
-      <div class="flex items-center space-x-3">
-        <button id="toggleOpenBtn" onclick="toggleStoreOpenStatus()" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="openEditStoreSettingsModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 bg-slate-900 text-white hover:bg-black shadow-xs">
+          <i class="fa-solid fa-camera me-1 text-emerald-400"></i> Photo Couverture & Infos
+        </button>
+        <button id="toggleOpenBtn" onclick="toggleStoreOpenStatus()" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300/50">
           <i class="fa-solid fa-store me-1"></i> <span id="openStatusText">Boutique Ouverte</span>
         </button>
         <button onclick="openAddProductModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow transition flex items-center">
@@ -180,7 +183,7 @@
     </div>
   </div>
 
-  <!-- Edit Store Product Modal Window with STRICT Food Categories -->
+  <!-- Edit Store Product Modal Window -->
   <div id="editVendorProductModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 fade-in text-left max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
@@ -264,6 +267,7 @@
   </div>
 
   <script src="/js/main.js"></script>
+  <script src="/js/store.js"></script>
   <script src="/js/vendor.js"></script>
 </body>
 </html>
