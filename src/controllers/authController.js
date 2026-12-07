@@ -6,7 +6,7 @@ const { JWT_SECRET } = require('../middleware/auth');
 // Register User
 exports.register = async (req, res) => {
   try {
-    const { name, phone, neighborhood, password } = req.body;
+    const { name, phone, neighborhood, address, password } = req.body;
 
     if (!name || !phone || !neighborhood || !password) {
       return res.status(400).json({ success: false, message: 'Veuillez remplir tous les champs obligatoires.' });
@@ -22,18 +22,19 @@ exports.register = async (req, res) => {
 
     // Hash password
     const hashedPassword = await bcrypt.hash(password.trim(), 10);
+    const userAddress = address ? address.trim() : null;
 
     // Insert user
     const [result] = await db.query(
-      'INSERT INTO users (name, phone, neighborhood, password, role, status) VALUES (?, ?, ?, ?, ?, ?)',
-      [name.trim(), cleanPhone, neighborhood.trim(), hashedPassword, 'user', 'active']
+      'INSERT INTO users (name, phone, neighborhood, address, password, role, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [name.trim(), cleanPhone, neighborhood.trim(), userAddress, hashedPassword, 'user', 'active']
     );
 
     const userId = result.insertId;
 
     // Generate JWT token
     const token = jwt.sign(
-      { id: userId, name: name.trim(), phone: cleanPhone, neighborhood: neighborhood.trim(), role: 'user' },
+      { id: userId, name: name.trim(), phone: cleanPhone, neighborhood: neighborhood.trim(), address: userAddress, role: 'user' },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -48,7 +49,7 @@ exports.register = async (req, res) => {
       success: true,
       message: 'Inscription réussie !',
       token,
-      user: { id: userId, name: name.trim(), phone: cleanPhone, neighborhood: neighborhood.trim(), role: 'user' }
+      user: { id: userId, name: name.trim(), phone: cleanPhone, neighborhood: neighborhood.trim(), address: userAddress, role: 'user' }
     });
   } catch (error) {
     console.error('Erreur inscription:', error);
@@ -85,7 +86,7 @@ exports.login = async (req, res) => {
 
     // Generate token
     const token = jwt.sign(
-      { id: user.id, name: user.name, phone: user.phone, neighborhood: user.neighborhood, avatar: user.avatar, role: user.role },
+      { id: user.id, name: user.name, phone: user.phone, neighborhood: user.neighborhood, address: user.address, avatar: user.avatar, role: user.role },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -99,7 +100,7 @@ exports.login = async (req, res) => {
       success: true,
       message: 'Connexion réussie !',
       token,
-      user: { id: user.id, name: user.name, phone: user.phone, neighborhood: user.neighborhood, avatar: user.avatar, role: user.role }
+      user: { id: user.id, name: user.name, phone: user.phone, neighborhood: user.neighborhood, address: user.address, avatar: user.avatar, role: user.role }
     });
   } catch (error) {
     console.error('Erreur connexion:', error);
@@ -111,7 +112,7 @@ exports.login = async (req, res) => {
 exports.getMe = async (req, res) => {
   try {
     const [users] = await db.query(
-      'SELECT id, name, phone, neighborhood, avatar, role, status, created_at FROM users WHERE id = ?',
+      'SELECT id, name, phone, neighborhood, address, avatar, role, status, created_at FROM users WHERE id = ?',
       [req.user.id]
     );
 
@@ -129,11 +130,11 @@ exports.getMe = async (req, res) => {
   }
 };
 
-// Update User Profile (Name, Phone, Neighborhood, Avatar Photo, optional New Password)
+// Update User Profile (Name, Phone, Neighborhood, Address, Avatar Photo, optional New Password)
 exports.updateProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { name, phone, neighborhood, new_password } = req.body;
+    const { name, phone, neighborhood, address, new_password } = req.body;
 
     const [users] = await db.query('SELECT * FROM users WHERE id = ?', [userId]);
     if (users.length === 0) {
@@ -164,10 +165,11 @@ exports.updateProfile = async (req, res) => {
     const newName = name ? name.trim() : currentUserData.name;
     const newPhone = phone ? phone.trim().replace(/\s+/g, '') : currentUserData.phone;
     const newNeighborhood = neighborhood ? neighborhood.trim() : currentUserData.neighborhood;
+    const newAddress = address ? address.trim() : currentUserData.address;
 
     await db.query(
-      'UPDATE users SET name = ?, phone = ?, neighborhood = ?, avatar = ?, password = ? WHERE id = ?',
-      [newName, newPhone, newNeighborhood, avatarUrl, passwordHash, userId]
+      'UPDATE users SET name = ?, phone = ?, neighborhood = ?, address = ?, avatar = ?, password = ? WHERE id = ?',
+      [newName, newPhone, newNeighborhood, newAddress, avatarUrl, passwordHash, userId]
     );
 
     const updatedUser = {
@@ -175,6 +177,7 @@ exports.updateProfile = async (req, res) => {
       name: newName,
       phone: newPhone,
       neighborhood: newNeighborhood,
+      address: newAddress,
       avatar: avatarUrl,
       role: currentUserData.role
     };

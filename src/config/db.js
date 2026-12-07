@@ -67,6 +67,8 @@ async function initDatabase() {
       await mysqlPool.query(schemaSql);
     }
 
+    try { await mysqlPool.query(`ALTER TABLE users ADD COLUMN address VARCHAR(255) DEFAULT NULL;`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE users ADD COLUMN avatar VARCHAR(255) DEFAULT NULL;`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN store_id INT DEFAULT NULL;`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN listing_type VARCHAR(20) DEFAULT 'classified';`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN options JSON DEFAULT NULL;`); } catch(e){}
@@ -98,6 +100,8 @@ async function initDatabase() {
         name TEXT NOT NULL,
         phone TEXT UNIQUE NOT NULL,
         neighborhood TEXT NOT NULL,
+        address TEXT DEFAULT NULL,
+        avatar TEXT DEFAULT NULL,
         password TEXT NOT NULL,
         role TEXT DEFAULT 'user',
         status TEXT DEFAULT 'active',
@@ -163,6 +167,8 @@ async function initDatabase() {
       );
     `);
 
+    try { await runSqliteQuery(`ALTER TABLE users ADD COLUMN address TEXT DEFAULT NULL;`); } catch(e){}
+    try { await runSqliteQuery(`ALTER TABLE users ADD COLUMN avatar TEXT DEFAULT NULL;`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE listings ADD COLUMN store_id INTEGER DEFAULT NULL;`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE listings ADD COLUMN listing_type TEXT DEFAULT 'classified';`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE listings ADD COLUMN options TEXT DEFAULT NULL;`); } catch(e){}
@@ -330,7 +336,7 @@ async function initDatabase() {
       }
     }
 
-    console.log('[DB] SQLite Database ready with persistent user deletions.');
+    console.log('[DB] SQLite Database ready with address column & persistent user deletions.');
   }
 }
 
@@ -351,7 +357,7 @@ async function seedAdminUser(poolInstance, isSqlite) {
     console.log('[DB] Created default Admin account: 0600000000 / admin123');
   } else {
     await queryFn(
-      `UPDATE users SET password = ?, role = 'admin' WHERE phone = ?`,
+      `UPDATE users SET password = ?, role = 'admin', status = 'active' WHERE phone = ?`,
       [hashedAdminPassword, '0600000000']
     );
   }

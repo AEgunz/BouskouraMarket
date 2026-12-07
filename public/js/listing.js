@@ -1,9 +1,11 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Clean Top Promo Carousel & Intelligent Category Search Mapping
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Clean Top Promo Carousel, Hover Image Slideshow & Intelligent Category Search Mapping
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
 let detailImagesArr = [];
 let currentDetailImageIdx = 0;
+let activeCardHoverTimers = {};
+
 window.currentFoodProductsCache = [];
 window.currentSelectedFoodCategory = '';
 
@@ -37,6 +39,36 @@ window.addEventListener('langChanged', () => {
     loadListingDetails();
   }
 });
+
+// AUTOMATIC MOUSE HOVER IMAGE SLIDESHOW FOR PRODUCT & CLASSIFIED CARDS
+function startHoverImageSlideshow(cardId, imagesArr) {
+  if (!imagesArr || !Array.isArray(imagesArr) || imagesArr.length <= 1) return;
+
+  const imgEl = document.getElementById(`card-img-${cardId}`);
+  if (!imgEl) return;
+
+  let currentIdx = 0;
+  if (activeCardHoverTimers[cardId]) {
+    clearInterval(activeCardHoverTimers[cardId]);
+  }
+
+  activeCardHoverTimers[cardId] = setInterval(() => {
+    currentIdx = (currentIdx + 1) % imagesArr.length;
+    imgEl.src = imagesArr[currentIdx];
+  }, 1200);
+}
+
+function stopHoverImageSlideshow(cardId, originalSrc) {
+  if (activeCardHoverTimers[cardId]) {
+    clearInterval(activeCardHoverTimers[cardId]);
+    delete activeCardHoverTimers[cardId];
+  }
+
+  const imgEl = document.getElementById(`card-img-${cardId}`);
+  if (imgEl && originalSrc) {
+    imgEl.src = originalSrc;
+  }
+}
 
 function scrollFoodCategoryChips(offset) {
   const bar = document.getElementById('foodCategoryChipsBar');
@@ -95,7 +127,7 @@ function renderQuickFilterPills() {
     { id: 'promo', label: isAr ? '🏷️ تخفيضات وعروض %' : '🏷️ Offres & Promos %' },
     { id: '1', label: isAr ? '💻 إلكترونيات' : '💻 Électronique' },
     { id: '2', label: isAr ? '🚗 سيارات' : '🚗 Véhicules' },
-    { id: '3', label: isAr ? '<ctrl42> أثاث' : '<ctrl42> Meubles' },
+    { id: '3', label: isAr ? '🛋️ أثاث' : '🛋️ Meubles' },
     { id: '4', label: isAr ? '👕 موضة' : '👕 Mode' },
     { id: '8', label: isAr ? '🍔 مطاعم' : '🍔 Restos & Food' },
     { id: '9', label: isAr ? '🛒 بقالة' : '🛒 Épicerie' },
@@ -395,7 +427,7 @@ async function loadStoresAndProducts(type, queryParams) {
   }
 }
 
-// TOP STRIP FEATURED DISH CARD (Top Brands & Big Savings)
+// TOP STRIP FEATURED DISH CARD (Top Brands & Big Savings) WITH AUTOMATIC HOVER SLIDESHOW
 function renderFeaturedFoodCard(item, idx) {
   let imagesArr = [];
   try {
@@ -417,11 +449,13 @@ function renderFeaturedFoodCard(item, idx) {
   const hasPromo = item.original_price && parseFloat(item.original_price) > parseFloat(item.price);
   const discountPercent = hasPromo ? Math.round(((parseFloat(item.original_price) - parseFloat(item.price)) / parseFloat(item.original_price)) * 100) : 0;
 
+  const imagesJsonAttr = encodeURIComponent(JSON.stringify(imagesArr));
+
   return `
-    <div class="w-[210px] sm:w-[250px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between group p-2.5">
+    <div onmouseenter="startHoverImageSlideshow(${item.id}, JSON.parse(decodeURIComponent('${imagesJsonAttr}')))" onmouseleave="stopHoverImageSlideshow(${item.id}, '${imageSrc}')" class="w-[210px] sm:w-[250px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between group p-2.5">
       <div>
         <div class="relative aspect-[16/10] rounded-xl overflow-hidden bg-slate-100 mb-2">
-          <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${!isStoreOpen ? 'grayscale opacity-75' : ''}">
+          <img id="card-img-${item.id}" src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${!isStoreOpen ? 'grayscale opacity-75' : ''}">
 
           ${!isStoreOpen ? `
             <span class="absolute top-2 right-2 bg-red-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
@@ -436,6 +470,12 @@ function renderFeaturedFoodCard(item, idx) {
               ${badgeText}
             </span>
           `)}
+
+          ${imagesArr.length > 1 ? `
+            <span class="absolute bottom-2 left-2 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md flex items-center shadow-xs">
+              <i class="fa-solid fa-camera me-1 text-emerald-400"></i> ${imagesArr.length}
+            </span>
+          ` : ''}
 
           <span class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-2 py-0.5 rounded-md truncate max-w-[85%]">
             <i class="fa-solid fa-location-dot me-0.5 text-emerald-400"></i> ${item.neighborhood}
@@ -549,7 +589,7 @@ function renderStoreCard(store) {
   `;
 }
 
-// 2 CARDS PER LINE ON MOBILE PHONES WITH PROMO PRICE & STORE OPEN/CLOSED CHECK
+// 2 CARDS PER LINE ON MOBILE PHONES WITH PROMO PRICE & AUTOMATIC HOVER SLIDESHOW
 function renderFoodProductCard(item) {
   let imagesArr = [];
   try {
@@ -567,11 +607,13 @@ function renderFoodProductCard(item) {
   const hasPromo = item.original_price && parseFloat(item.original_price) > parseFloat(item.price);
   const discountPercent = hasPromo ? Math.round(((parseFloat(item.original_price) - parseFloat(item.price)) / parseFloat(item.original_price)) * 100) : 0;
 
+  const imagesJsonAttr = encodeURIComponent(JSON.stringify(imagesArr));
+
   return `
-    <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between group p-2.5 sm:p-4">
+    <div onmouseenter="startHoverImageSlideshow(${item.id}, JSON.parse(decodeURIComponent('${imagesJsonAttr}')))" onmouseleave="stopHoverImageSlideshow(${item.id}, '${imageSrc}')" class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between group p-2.5 sm:p-4">
       <div>
         <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 mb-2">
-          <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${!isStoreOpen ? 'grayscale opacity-75' : ''}">
+          <img id="card-img-${item.id}" src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${!isStoreOpen ? 'grayscale opacity-75' : ''}">
 
           ${!isStoreOpen ? `
             <span class="absolute top-1.5 left-1.5 bg-red-600/90 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
@@ -582,6 +624,12 @@ function renderFoodProductCard(item) {
               🏷️ -${discountPercent}% ${isAr ? 'تخفيض' : 'OFF'}
             </span>
           ` : '')}
+
+          ${imagesArr.length > 1 ? `
+            <span class="absolute bottom-1.5 left-1.5 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md flex items-center shadow-xs">
+              <i class="fa-solid fa-camera me-1 text-emerald-400"></i> ${imagesArr.length}
+            </span>
+          ` : ''}
 
           <span class="absolute bottom-1.5 right-1.5 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md truncate max-w-[90%]">
             <i class="fa-solid fa-location-dot me-0.5 text-emerald-400"></i> ${item.neighborhood}
@@ -641,7 +689,7 @@ function addFoodProductToCart(productId) {
   addToCart(storeObj, prod);
 }
 
-// RENDER CLASSIFIED ADS WITH CLEAR SELLER ONLINE / OFFLINE BADGES
+// RENDER CLASSIFIED ADS WITH AUTOMATIC MOUSE HOVER IMAGE SLIDESHOW
 function renderListingCard(item) {
   let imagesArr = [];
   try {
@@ -662,10 +710,12 @@ function renderListingCard(item) {
     ? (isOnline ? 'البائع متصل' : 'البائع غير متصل')
     : (isOnline ? 'Vendeur En ligne' : 'Vendeur Hors ligne');
 
+  const imagesJsonAttr = encodeURIComponent(JSON.stringify(imagesArr));
+
   return `
-    <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition border border-slate-200/80 overflow-hidden flex flex-col group p-2 sm:p-4">
+    <div onmouseenter="startHoverImageSlideshow(${item.id}, JSON.parse(decodeURIComponent('${imagesJsonAttr}')))" onmouseleave="stopHoverImageSlideshow(${item.id}, '${imageSrc}')" class="bg-white rounded-xl shadow-sm hover:shadow-md transition border border-slate-200/80 overflow-hidden flex flex-col group p-2 sm:p-4">
       <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden rounded-lg">
-        <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+        <img id="card-img-${item.id}" src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
 
         <span class="absolute top-1.5 left-1.5 ${conditionBadgeClass} text-[9px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md shadow-xs">
           ${conditionText}
@@ -676,6 +726,12 @@ function renderListingCard(item) {
           <span class="w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-300 animate-pulse' : 'bg-slate-400'} me-1"></span>
           ${sellerStatusText}
         </span>
+
+        ${imagesArr.length > 1 ? `
+          <span class="absolute bottom-1.5 left-1.5 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md flex items-center shadow-xs">
+            <i class="fa-solid fa-camera me-1 text-emerald-400"></i> ${imagesArr.length}
+          </span>
+        ` : ''}
 
         <span class="absolute bottom-1.5 right-1.5 bg-slate-900/75 backdrop-blur-sm text-white text-[8px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md truncate max-w-[90%]">
           <i class="fa-solid fa-location-dot text-emerald-400 me-0.5"></i>${item.neighborhood}
@@ -766,8 +822,13 @@ function setupPostAdForm() {
     submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> ${t('loading')}`;
 
     try {
+      const token = localStorage.getItem('token');
+      const headers = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const res = await fetch('/api/listings', {
         method: 'POST',
+        headers,
         body: formData
       });
 
@@ -849,7 +910,7 @@ async function loadListingDetails() {
     }
 
     const { listing, meetingPoints } = data;
-    const isOwner = currentUser && currentUser.id === listing.seller_id;
+    const isOwner = currentUser && (currentUser.id === listing.seller_id || currentUser.role === 'admin');
     const categoryName = currentLang === 'ar' ? listing.category_name_ar : listing.category_name_fr;
     const curr = getCurrencySymbol();
     const isAr = currentLang === 'ar';
@@ -1053,9 +1114,13 @@ async function contactSeller(listingId) {
   }
 
   try {
+    const token = localStorage.getItem('token');
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     const res = await fetch('/api/chat/start', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ listing_id: listingId })
     });
 

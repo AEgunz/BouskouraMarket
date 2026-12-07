@@ -1,6 +1,7 @@
-// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices, Modal Window Builders & Settings
+// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices, Hover Image Slideshow, Modal Window Builders & Settings
 
 let currentStore = null;
+let activeStoreHoverTimers = {};
 window.currentStoreProducts = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -16,6 +17,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderCreateStoreForm();
   }
 });
+
+// AUTOMATIC MOUSE HOVER IMAGE SLIDESHOW FOR STORE PRODUCT CARDS
+function startHoverImageSlideshow(cardId, imagesArr) {
+  if (!imagesArr || !Array.isArray(imagesArr) || imagesArr.length <= 1) return;
+
+  const imgEl = document.getElementById(`card-img-${cardId}`);
+  if (!imgEl) return;
+
+  let currentIdx = 0;
+  if (activeStoreHoverTimers[cardId]) {
+    clearInterval(activeStoreHoverTimers[cardId]);
+  }
+
+  activeStoreHoverTimers[cardId] = setInterval(() => {
+    currentIdx = (currentIdx + 1) % imagesArr.length;
+    imgEl.src = imagesArr[currentIdx];
+  }, 1200);
+}
+
+function stopHoverImageSlideshow(cardId, originalSrc) {
+  if (activeStoreHoverTimers[cardId]) {
+    clearInterval(activeStoreHoverTimers[cardId]);
+    delete activeStoreHoverTimers[cardId];
+  }
+
+  const imgEl = document.getElementById(`card-img-${cardId}`);
+  if (imgEl && originalSrc) {
+    imgEl.src = originalSrc;
+  }
+}
 
 function addStoreProductToCart(productId) {
   if (!currentStore) return;
@@ -130,7 +161,11 @@ async function handleCreateStoreSubmit(e) {
 
   const formData = new FormData(e.target);
   try {
-    const res = await fetch('/api/stores', { method: 'POST', body: formData });
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/stores', { method: 'POST', headers, body: formData });
     const data = await res.json();
     if (data.success) {
       showAlert('Boutique créée avec succès !', 'success');
@@ -278,14 +313,24 @@ async function loadStoreProfile(storeId) {
                   const hasPromo = p.original_price && parseFloat(p.original_price) > parseFloat(p.price);
                   const discountPercent = hasPromo ? Math.round(((parseFloat(p.original_price) - parseFloat(p.price)) / parseFloat(p.original_price)) * 100) : 0;
 
+                  let pImages = [];
+                  try { pImages = typeof p.images === 'string' ? JSON.parse(p.images) : p.images; } catch(e){ pImages = []; }
+                  const pImageSrc = (pImages && pImages.length > 0) ? pImages[0] : 'https://via.placeholder.com/300';
+                  const imagesJsonAttr = encodeURIComponent(JSON.stringify(pImages));
+
                   return `
-                    <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between p-2.5 sm:p-4">
+                    <div onmouseenter="startHoverImageSlideshow(${p.id}, JSON.parse(decodeURIComponent('${imagesJsonAttr}')))" onmouseleave="stopHoverImageSlideshow(${p.id}, '${pImageSrc}')" class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between p-2.5 sm:p-4">
                       <div>
                         <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 mb-2">
-                          <img src="${(p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/300'}" class="w-full h-full object-cover">
+                          <img id="card-img-${p.id}" src="${pImageSrc}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                           ${hasPromo ? `
                             <span class="absolute top-1.5 left-1.5 bg-red-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow">
                               🏷️ -${discountPercent}% ${isAr ? 'تخفيض' : 'OFF'}
+                            </span>
+                          ` : ''}
+                          ${pImages.length > 1 ? `
+                            <span class="absolute bottom-1.5 left-1.5 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md flex items-center shadow-xs">
+                              <i class="fa-solid fa-camera me-1 text-emerald-400"></i> ${pImages.length}
                             </span>
                           ` : ''}
                         </div>
@@ -533,8 +578,13 @@ function createAddProductModalElement() {
     submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
 
     try {
+      const token = localStorage.getItem('token');
+      const headers = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const res = await fetch(`/api/stores/${currentStore.id}/products`, {
         method: 'POST',
+        headers,
         body: formData
       });
       const data = await res.json();
@@ -742,8 +792,13 @@ function createEditStoreSettingsModalElement() {
 
     const formData = new FormData(e.target);
     try {
+      const token = localStorage.getItem('token');
+      const headers = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const res = await fetch(`/api/stores/${currentStore.id}/settings`, {
         method: 'PUT',
+        headers,
         body: formData
       });
       const data = await res.json();

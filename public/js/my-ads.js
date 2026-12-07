@@ -1,14 +1,16 @@
-// My Profile & Ads Management JavaScript Logic with User Profile Settings, Photo Upload, 2 Cards Per Line Mobile Grid & Store Controls
+// My Profile & Ads Management JavaScript Logic with User Profile Settings, Exact Address, Photo Upload, 2 Cards Per Line Mobile Grid & Store Controls
 
 let myListingsCache = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('myListingsContainer')) return;
 
-  if (!currentUser) {
-    setTimeout(() => {
-      if (!currentUser) window.location.href = '/login.html';
-    }, 500);
+  const cachedUser = localStorage.getItem('user');
+  const token = localStorage.getItem('token');
+
+  if (!cachedUser && !token) {
+    window.location.href = '/login.html';
+    return;
   }
 
   renderUserProfileHeader();
@@ -26,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-// Render User Profile Information & Avatar Photo Header
+// Render User Profile Information, Address & Avatar Photo Header
 function renderUserProfileHeader() {
   const container = document.getElementById('userProfileHeaderContainer');
   if (!container || !currentUser) return;
@@ -50,13 +52,14 @@ function renderUserProfileHeader() {
         <p class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-3">
           <span><i class="fa-solid fa-phone text-slate-400 me-1"></i> ${currentUser.phone}</span>
           <span><i class="fa-solid fa-location-dot text-emerald-600 me-1"></i> ${currentUser.neighborhood}, Bouskoura</span>
+          ${currentUser.address ? `<span><i class="fa-solid fa-house text-emerald-600 me-1"></i> ${currentUser.address}</span>` : ''}
         </p>
       </div>
     </div>
 
     <button onclick="openEditProfileModal()" class="bg-slate-900 hover:bg-black text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0">
       <i class="fa-solid fa-user-gear text-emerald-400"></i>
-      <span>${isAr ? 'تعديل المعطيات الشخصية والصورة' : 'Modifier mon Profil & Photo'}</span>
+      <span>${isAr ? 'تعديل المعطيات والعنوان والصورة' : 'Modifier mon Profil & Adresse'}</span>
     </button>
   `;
 }
@@ -69,6 +72,9 @@ function openEditProfileModal() {
   document.getElementById('profileNameInput').value = currentUser.name || '';
   document.getElementById('profilePhoneInput').value = currentUser.phone || '';
   document.getElementById('profileNeighborhoodInput').value = currentUser.neighborhood || 'Ville Verte';
+  if (document.getElementById('profileAddressInput')) {
+    document.getElementById('profileAddressInput').value = currentUser.address || '';
+  }
 
   modal.classList.remove('hidden');
 }
@@ -88,8 +94,13 @@ async function handleEditProfileSubmit(e) {
   submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
 
   try {
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     const res = await fetch('/api/auth/profile', {
       method: 'PUT',
+      headers,
       body: formData
     });
 
@@ -97,7 +108,9 @@ async function handleEditProfileSubmit(e) {
     if (data.success) {
       currentUser = data.user;
       localStorage.setItem('user', JSON.stringify(currentUser));
-      showAlert('Votre profil et photo ont été mis à jour avec succès !', 'success');
+      if (data.token) localStorage.setItem('token', data.token);
+
+      showAlert('Votre profil et adresse ont été mis à jour avec succès !', 'success');
       closeEditProfileModal();
       renderUserProfileHeader();
       updateNavbarUI();
@@ -117,7 +130,11 @@ async function loadMyStoreCard() {
   if (!container) return;
 
   try {
-    const res = await fetch('/api/stores/my-store');
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/stores/my-store', { headers });
     const data = await res.json();
 
     if (data.success && data.store) {
@@ -174,7 +191,11 @@ async function loadMyListings() {
   if (!container) return;
 
   try {
-    const res = await fetch('/api/listings/my-listings');
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/listings/my-listings', { headers });
     const data = await res.json();
 
     if (data.success) {
@@ -294,8 +315,13 @@ async function handleEditFormSubmit(e) {
   submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
 
   try {
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     const res = await fetch(`/api/listings/${id}`, {
       method: 'PUT',
+      headers,
       body: formData
     });
 
@@ -321,8 +347,13 @@ async function deleteMyListing(id) {
   }
 
   try {
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     const res = await fetch(`/api/listings/${id}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers
     });
 
     const data = await res.json();

@@ -445,17 +445,6 @@ function showPwaInstallBanner() {
   document.body.appendChild(banner);
 }
 
-function installPwaApp() {
-  if (deferredPwaPrompt) {
-    deferredPwaPrompt.prompt();
-    deferredPwaPrompt.userChoice.then(() => {
-      deferredPwaPrompt = null;
-      const banner = document.getElementById('pwaInstallBanner');
-      if (banner) banner.remove();
-    });
-  }
-}
-
 // GLOBAL REPORT MODAL POPUP
 function openGlobalReportModal(listingId, userId) {
   if (!currentUser) {
@@ -845,7 +834,7 @@ function renderCartDrawerContent() {
     }
   }
 
-  // Pre-fill checkout form inputs with logged-in user details automatically!
+  // Pre-fill checkout form inputs with logged-in user details & exact delivery address automatically!
   if (checkoutForm && currentUser) {
     if (checkoutForm.elements['customer_name']) {
       checkoutForm.elements['customer_name'].value = currentUser.name || '';
@@ -855,6 +844,9 @@ function renderCartDrawerContent() {
     }
     if (checkoutForm.elements['neighborhood'] && currentUser.neighborhood) {
       checkoutForm.elements['neighborhood'].value = currentUser.neighborhood;
+    }
+    if (checkoutForm.elements['delivery_address'] && currentUser.address) {
+      checkoutForm.elements['delivery_address'].value = currentUser.address;
     }
   }
 
@@ -938,7 +930,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function handleDeliveryCheckoutSubmit(e) {
   e.preventDefault();
   if (!cart.store || cart.items.length === 0) {
-    showAlert('Votre panier est vide.', 'error');
+    showAlert('Votre panier me est vide.', 'error');
     return;
   }
 
