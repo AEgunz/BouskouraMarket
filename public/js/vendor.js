@@ -1,4 +1,4 @@
-// Vendor Dashboard JavaScript Logic, Store Cover Photo, Operating Hours & Super Admin Store Switcher
+// Vendor Dashboard JavaScript Logic, Dynamic Store Categories & Operating Hours Manager
 
 let myStore = null;
 window.vendorProductsCache = [];
@@ -27,6 +27,72 @@ document.addEventListener('DOMContentLoaded', async () => {
     editForm.addEventListener('submit', handleVendorEditProductSubmit);
   }
 });
+
+function getCategoryOptionsForStore(storeType) {
+  const isAr = currentLang === 'ar';
+  const type = (storeType || 'food').toLowerCase();
+
+  if (type === 'grocery') {
+    return [
+      { val: 'Produits Laitiers', label: isAr ? '🥛 منتجات الألبان والبيض' : '🥛 Produits Laitiers & Œufs' },
+      { val: 'Fruits & Légumes', label: isAr ? '🍎 فواكه وخضراوات طازجة' : '🍎 Fruits & Légumes Frais' },
+      { val: 'Pain & Boulangerie', label: isAr ? '🍞 خبز ومخبوزات' : '🍞 Pain & Boulangerie' },
+      { val: 'Épicerie Salée', label: isAr ? '🌾 بقالة مالحة (أرز، زيت، عجائن)' : '🌾 Épicerie Salée (Riz, Huile, Pâtes)' },
+      { val: 'Épicerie Sucrée', label: isAr ? '🍫 بقالة حلوة وبسكويت' : '🍫 Épicerie Sucrée & Biscuits' },
+      { val: 'Boissons & Eaux', label: isAr ? '🥤 مشروبات ومياه غازية' : '🥤 Boissons & Eaux' },
+      { val: 'Boucherie & Charcuterie', label: isAr ? '🥩 لحوم ودواجن' : '🥩 Boucherie & Charcuterie' },
+      { val: 'Hygiène & Entretien', label: isAr ? '🧹 مواد التنظيف والنظافة' : '🧹 Hygiène & Entretien' },
+      { val: 'Rayon Divers', label: isAr ? '📦 منتجات متنوعة' : '📦 Rayon Divers' }
+    ];
+  }
+
+  if (type === 'pharmacy') {
+    return [
+      { val: 'Soins & Cosmétiques', label: isAr ? '🧴 العناية والتجميل' : '🧴 Soins & Cosmétiques' },
+      { val: 'Bébé & Maternité', label: isAr ? '👶 مستلزمات الرضع والأم' : '👶 Bébé & Maternité' },
+      { val: 'Compléments Alimentaires', label: isAr ? '💊 مكملات غذائية وفيتامينات' : '💊 Compléments Alimentaires' },
+      { val: 'Premiers Secours', label: isAr ? '🩹 الإسعافات والضمادات' : '🩹 Premiers Secours & Pansements' },
+      { val: 'Hygiène & Dentaire', label: isAr ? '🧼 النظافة الشخصية والأسنان' : '🧼 Hygiène & Dentaire' }
+    ];
+  }
+
+  if (type === 'custom-print' || type === 'books' || type === 'retail') {
+    return [
+      { val: 'Textile & Mode', label: isAr ? '👕 ملابس وأقمشة مخصصة' : '👕 Textile & Mode' },
+      { val: 'Mugs & Accessoires', label: isAr ? '☕ أكواب وإكسسوارات مطبوعة' : '☕ Mugs & Accessoires Custom' },
+      { val: 'Impression & Papeterie', label: isAr ? '🖨️ طباعة وأدوات مكتبية' : '🖨️ Impression & Papeterie' },
+      { val: 'Cadeaux & Gadgets', label: isAr ? '🎁 هدايا وديكور' : '🎁 Cadeaux & High-Tech' },
+      { val: 'Rayon Divers', label: isAr ? '📦 منتجات أخرى' : '📦 Rayon Divers' }
+    ];
+  }
+
+  // Default: Food & Restos
+  return [
+    { val: 'Pizzas', label: isAr ? '🍕 بيتزا' : '🍕 Pizzas' },
+    { val: 'Burgers', label: isAr ? '🍔 برغر' : '🍔 Burgers' },
+    { val: 'Tacos', label: isAr ? '🌮 طاكوس' : '🌮 Tacos' },
+    { val: 'Sandwiches', label: isAr ? '🥪 ساندويتشات' : '🥪 Sandwiches' },
+    { val: 'Paninis', label: isAr ? '🥖 بانيني' : '🥖 Paninis' },
+    { val: 'Grillades', label: isAr ? '🥩 مشويات' : '🥩 Grillades' },
+    { val: 'Plats Marocains', label: isAr ? '🍲 طواجن وأطباق مغربية' : '🍲 Plats Marocains' },
+    { val: 'Sushis', label: isAr ? '🍣 سوشي' : '🍣 Sushis' },
+    { val: 'Crêpes', label: isAr ? '🥞 كريب' : '🥞 Crêpes' },
+    { val: 'Gaufres', label: isAr ? '<ctrl42> وافل' : '🧇 Gaufres' },
+    { val: 'Petit Déjeuner', label: isAr ? '🍳 فطور الصباح' : '🍳 Petit Déjeuner' },
+    { val: 'Boissons', label: isAr ? '🥤 مشروبات' : '🥤 Boissons & Jus' },
+    { val: 'Desserts', label: isAr ? '🍰 حلويات ومثلجات' : '🍰 Desserts & Glaces' }
+  ];
+}
+
+function populateVendorModalCategoryDropdown(selectId, storeType, selectedVal = '') {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+
+  const options = getCategoryOptionsForStore(storeType);
+  select.innerHTML = options.map(opt => `
+    <option value="${opt.val}" ${selectedVal === opt.val ? 'selected' : ''}>${opt.label}</option>
+  `).join('');
+}
 
 async function loadMyStore(reqStoreId = null) {
   try {
@@ -110,7 +176,7 @@ async function renderAdminStoreSwitcher() {
           </select>
 
           <a href="/admin.html" class="bg-amber-400 hover:bg-amber-500 text-purple-950 font-black px-3.5 py-1.5 rounded-xl text-xs shadow transition">
-            <i class="fa-solid fa-shield-halved me-1"></i> Panel Admin
+            <i class="fa-solid fa-shield-halved me-1"></i> Admin Panel
           </a>
         </div>
       `;
@@ -315,14 +381,14 @@ function addOptionRow(name = '', price = '') {
 
   rowDiv.innerHTML = `
     <div class="flex items-center space-x-2">
-      <input type="text" name="option_names" value="${name}" placeholder="Nom du supplément (ex: Sauce Algérienne)" class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
+      <input type="text" name="option_names" value="${name}" placeholder="Nom du supplément / variante" class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
       <input type="number" step="0.5" name="option_prices" value="${price}" placeholder="Prix (MAD)" class="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
       <button type="button" onclick="document.getElementById('${rowId}').remove()" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center font-bold transition">
         <i class="fa-solid fa-trash text-xs"></i>
       </button>
     </div>
     <div class="flex items-center space-x-2 text-[10px] text-slate-500">
-      <span class="font-bold">Photo du supplément (optionnelle):</span>
+      <span class="font-bold">Photo de la variante (optionnelle):</span>
       <input type="file" name="option_images" accept="image/*" class="text-[10px] text-slate-500">
     </div>
   `;
@@ -341,14 +407,14 @@ function addEditOptionRow(name = '', price = '') {
 
   rowDiv.innerHTML = `
     <div class="flex items-center space-x-2">
-      <input type="text" name="option_names" value="${name}" placeholder="Nom du supplément (ex: Sauce Algérienne)" class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
+      <input type="text" name="option_names" value="${name}" placeholder="Nom du supplément / variante" class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
       <input type="number" step="0.5" name="option_prices" value="${price}" placeholder="Prix (MAD)" class="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
       <button type="button" onclick="document.getElementById('${rowId}').remove()" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center font-bold transition">
         <i class="fa-solid fa-trash text-xs"></i>
       </button>
     </div>
     <div class="flex items-center space-x-2 text-[10px] text-slate-500">
-      <span class="font-bold">Photo du supplément (optionnelle):</span>
+      <span class="font-bold">Photo de la variante (optionnelle):</span>
       <input type="file" name="option_images" accept="image/*" class="text-[10px] text-slate-500">
     </div>
   `;
@@ -359,8 +425,16 @@ function addEditOptionRow(name = '', price = '') {
 function openAddProductModal() {
   const modal = document.getElementById('addProductModal');
   const container = document.getElementById('optionsListContainer');
+
+  if (myStore) {
+    populateVendorModalCategoryDropdown('vendorAddCategorySelect', myStore.category_type || myStore.type);
+  }
+
   if (container && container.children.length === 0) {
-    addOptionRow('Sauce Algérienne', '0');
+    const isGrocery = myStore && (myStore.category_type === 'grocery' || myStore.type === 'grocery');
+    if (!isGrocery) {
+      addOptionRow('Sauce Algérienne', '0');
+    }
   }
   if (modal) modal.classList.remove('hidden');
 }
@@ -378,16 +452,16 @@ function openEditVendorProductModal(productId) {
   document.getElementById('editProdTitle').value = p.title;
   document.getElementById('editProdPrice').value = p.price;
   document.getElementById('editProdDescription').value = p.description;
-  const secInput = document.getElementById('editProdSection');
-  if (secInput) secInput.value = (p.condition_type && p.condition_type !== 'Neuf' && p.condition_type !== 'Occasion') ? p.condition_type : 'Pizzas';
+
+  if (myStore) {
+    populateVendorModalCategoryDropdown('editProdSection', myStore.category_type || myStore.type, p.condition_type);
+  }
 
   const container = document.getElementById('editOptionsListContainer');
   container.innerHTML = '';
 
   if (p.options && Array.isArray(p.options) && p.options.length > 0) {
     p.options.forEach(opt => addEditOptionRow(opt.name, opt.price));
-  } else {
-    addEditOptionRow('Sauce Algérienne', '0');
   }
 
   document.getElementById('editVendorProductModal').classList.remove('hidden');
@@ -414,7 +488,7 @@ async function handleVendorAddProductSubmit(e) {
     });
     const data = await res.json();
     if (data.success) {
-      showAlert('Produit et suppléments ajoutés au catalogue !', 'success');
+      showAlert('Produit ajouté au catalogue !', 'success');
       closeAddProductModal();
       e.target.reset();
       document.getElementById('optionsListContainer').innerHTML = '';
@@ -532,10 +606,10 @@ async function loadVendorProducts(storeId) {
         return;
       }
 
-      // Group products by menu section
+      // Group products by menu section / aisle
       const grouped = {};
       data.products.forEach(p => {
-        const sec = (p.condition_type && p.condition_type !== 'Neuf' && p.condition_type !== 'Occasion') ? p.condition_type : 'Menu Principal';
+        const sec = (p.condition_type && p.condition_type !== 'Neuf' && p.condition_type !== 'Occasion') ? p.condition_type : 'Rayon Principal';
         if (!grouped[sec]) grouped[sec] = [];
         grouped[sec].push(p);
       });
