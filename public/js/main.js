@@ -271,11 +271,16 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// TOGGLE MOBILE SEARCH & FILTER BOX
+// TOGGLE MOBILE SEARCH & FILTER BOX (Keeps mobile view 100% clean by default)
 function toggleMobileSearchFilters() {
   const container = document.getElementById('mobileSearchFilterContainer');
+  const foodPills = document.getElementById('foodCatPillsContainer');
+
   if (container) {
     container.classList.toggle('hidden');
+  }
+  if (foodPills) {
+    foodPills.classList.toggle('hidden');
   }
 }
 
