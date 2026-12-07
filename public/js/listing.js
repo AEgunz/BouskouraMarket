@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Clear Seller Online Badges & Store Open Status Handling
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Food Category Slider, Clear Seller Online Badges & Store Open Status Handling
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -37,6 +37,13 @@ window.addEventListener('langChanged', () => {
     loadListingDetails();
   }
 });
+
+function scrollFoodCategoryChips(offset) {
+  const bar = document.getElementById('foodCategoryChipsBar');
+  if (bar) {
+    bar.scrollBy({ left: offset, behavior: 'smooth' });
+  }
+}
 
 function setupMarketplaceTabs() {
   const tabs = ['classifieds', 'food', 'groceries'];
@@ -280,53 +287,68 @@ async function loadStoresAndProducts(type, queryParams) {
         if (gridProducts.length === 0) gridProducts = filteredProducts;
       }
 
-      // 1. FOOD CATEGORIES QUICK FILTER CHIPS BAR
+      // 1. FOOD CATEGORIES QUICK FILTER CHIPS SLIDER BAR WITH ARROW BUTTONS
       if (type === 'food') {
         html += `
           <div class="col-span-full mb-4">
-            <div class="flex overflow-x-auto space-x-2 ${isAr ? 'space-x-reverse' : ''} pb-2 scrollbar-none">
-              <button onclick="filterFoodDishesByCategory('')" class="food-cat-pill bg-emerald-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full transition shrink-0 shadow-sm">
-                ${isAr ? '✨ كل الوجبات' : '✨ Tous les Plats'}
+            <div class="relative flex items-center group w-full">
+
+              <!-- Left Slider Arrow Button -->
+              <button onclick="scrollFoodCategoryChips(-250)" class="hidden sm:flex absolute left-0 z-10 w-8 h-8 rounded-full bg-white/95 shadow-md border border-slate-200 items-center justify-center text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition -ms-3">
+                <i class="fa-solid ${isAr ? 'fa-chevron-right' : 'fa-chevron-left'} text-xs"></i>
               </button>
-              <button onclick="filterFoodDishesByCategory('Pizzas')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🍕 ${isAr ? 'بيتزا' : 'Pizzas'}
+
+              <!-- Scrollable Chips Container -->
+              <div id="foodCategoryChipsBar" class="flex items-center overflow-x-auto space-x-2 ${isAr ? 'space-x-reverse' : ''} py-2 scroll-smooth scrollbar-none w-full">
+                <button onclick="filterFoodDishesByCategory('')" class="food-cat-pill bg-emerald-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full transition shrink-0 shadow-sm">
+                  ${isAr ? '✨ كل الوجبات' : '✨ Tous les Plats'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Pizzas')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🍕 ${isAr ? 'بيتزا' : 'Pizzas'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Burgers')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🍔 ${isAr ? 'برغر' : 'Burgers'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Tacos')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🌮 ${isAr ? 'طاكوس' : 'Tacos'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Sandwiches')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🥪 ${isAr ? 'ساندويتشات' : 'Sandwiches'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Paninis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🥖 ${isAr ? 'بانيني' : 'Paninis'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Grillades')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🥩 ${isAr ? 'مشويات' : 'Grillades'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Plats Marocains')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🍲 ${isAr ? 'طواجن وأطباق مغربية' : 'Plats Marocains'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Sushis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🍣 ${isAr ? 'سوشي' : 'Sushis'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Crêpes')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🥞 ${isAr ? 'كريب' : 'Crêpes'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Gaufres')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🧇 ${isAr ? 'وافل' : 'Gaufres'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Petit Déjeuner')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🍳 ${isAr ? 'فطور الصباح' : 'Petit Déjeuner'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Boissons')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🥤 ${isAr ? 'مشروبات وعصائر' : 'Boissons & Jus'}
+                </button>
+                <button onclick="filterFoodDishesByCategory('Desserts')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
+                  🍰 ${isAr ? 'حلويات ومثلجات' : 'Desserts & Glaces'}
+                </button>
+              </div>
+
+              <!-- Right Slider Arrow Button -->
+              <button onclick="scrollFoodCategoryChips(250)" class="hidden sm:flex absolute right-0 z-10 w-8 h-8 rounded-full bg-white/95 shadow-md border border-slate-200 items-center justify-center text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition -me-3">
+                <i class="fa-solid ${isAr ? 'fa-chevron-left' : 'fa-chevron-right'} text-xs"></i>
               </button>
-              <button onclick="filterFoodDishesByCategory('Burgers')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🍔 ${isAr ? 'برغر' : 'Burgers'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Tacos')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🌮 ${isAr ? 'طاكوس' : 'Tacos'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Sandwiches')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🥪 ${isAr ? 'ساندويتشات' : 'Sandwiches'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Paninis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🥖 ${isAr ? 'بانيني' : 'Paninis'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Grillades')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🥩 ${isAr ? 'مشويات' : 'Grillades'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Plats Marocains')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🍲 ${isAr ? 'طواجن وأطباق مغربية' : 'Plats Marocains'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Sushis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🍣 ${isAr ? 'سوشي' : 'Sushis'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Crêpes')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🥞 ${isAr ? 'كريب' : 'Crêpes'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Gaufres')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                وافل 🧇
-              </button>
-              <button onclick="filterFoodDishesByCategory('Petit Déjeuner')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🍳 ${isAr ? 'فطور الصباح' : 'Petit Déjeuner'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Boissons')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🥤 ${isAr ? 'مشروبات وعصائر' : 'Boissons & Jus'}
-              </button>
-              <button onclick="filterFoodDishesByCategory('Desserts')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                🍰 ${isAr ? 'حلويات ومثلجات' : 'Desserts & Glaces'}
-              </button>
+
             </div>
           </div>
         `;
