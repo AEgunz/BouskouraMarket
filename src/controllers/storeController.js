@@ -1,7 +1,9 @@
 const db = require('../config/db');
 
 function computeStoreOpenStatus(store) {
-  if (parseInt(store.is_open) === 0) {
+  const manualIsOpen = store.is_open !== undefined && store.is_open !== null ? parseInt(store.is_open) : 1;
+
+  if (manualIsOpen === 0) {
     return {
       computed_is_open: 0,
       status_text_fr: 'Fermé (Manuellement)',
@@ -9,31 +11,10 @@ function computeStoreOpenStatus(store) {
     };
   }
 
-  const now = new Date();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-  const [openH, openM] = (store.opening_time || '09:00').split(':').map(Number);
-  const [closeH, closeM] = (store.closing_time || '23:00').split(':').map(Number);
-
-  const openMinutes = openH * 60 + (openM || 0);
-  const closeMinutes = closeH * 60 + (closeM || 0);
-
-  let isOpenNow = false;
-  if (closeMinutes > openMinutes) {
-    isOpenNow = currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
-  } else {
-    // Overnight schedule e.g., 18:00 - 02:00
-    isOpenNow = currentMinutes >= openMinutes || currentMinutes <= closeMinutes;
-  }
-
   return {
-    computed_is_open: isOpenNow ? 1 : 0,
-    status_text_fr: isOpenNow
-      ? `Ouvert (${store.opening_time || '09:00'} - ${store.closing_time || '23:00'})`
-      : `Fermé (Ouvre à ${store.opening_time || '09:00'})`,
-    status_text_ar: isOpenNow
-      ? `مفتوح (${store.opening_time || '09:00'} - ${store.closing_time || '23:00'})`
-      : `مغلق (يفتح على ${store.opening_time || '09:00'})`
+    computed_is_open: 1,
+    status_text_fr: `Ouvert (${store.opening_time || '09:00'} - ${store.closing_time || '23:00'})`,
+    status_text_ar: `مفتوح (${store.opening_time || '09:00'} - ${store.closing_time || '23:00'})`
   };
 }
 
