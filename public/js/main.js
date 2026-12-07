@@ -1,4 +1,4 @@
-// Main JavaScript Utility, i18n, Cart System, PWA Integration & Mobile Bottom Navigation
+// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav & Responsive Filter Toggle
 
 const translations = {
   fr: {
@@ -166,6 +166,11 @@ function updateDOMTranslations() {
       ? `<i class="fa-solid fa-globe text-emerald-600 me-1"></i><span class="font-bold">AR</span>`
       : `<i class="fa-solid fa-globe text-emerald-600 me-1"></i><span class="font-bold">FR</span>`;
   }
+
+  const mobileFilterToggleText = document.getElementById('mobileFilterToggleText');
+  if (mobileFilterToggleText) {
+    mobileFilterToggleText.textContent = currentLang === 'ar' ? 'تصفية وبحث 🔍' : 'Filtrer & Rechercher 🔍';
+  }
 }
 
 // Global Auth Check
@@ -265,6 +270,14 @@ document.addEventListener('click', (e) => {
     menu.classList.add('hidden');
   }
 });
+
+// TOGGLE MOBILE SEARCH & FILTER BOX
+function toggleMobileSearchFilters() {
+  const container = document.getElementById('mobileSearchFilterContainer');
+  if (container) {
+    container.classList.toggle('hidden');
+  }
+}
 
 // MOBILE BOTTOM NAVIGATION BAR INJECTION
 function renderMobileBottomNav() {
@@ -826,10 +839,10 @@ function updateCartBadge() {
   if (cartBtn) {
     if (totalCount > 0) {
       cartBtn.classList.remove('hidden');
-      cartBtn.classList.add('flex');
+      cartBtn.classList.add('hidden', 'sm:flex');
     } else {
       cartBtn.classList.add('hidden');
-      cartBtn.classList.remove('flex');
+      cartBtn.classList.remove('sm:flex');
     }
   }
 }

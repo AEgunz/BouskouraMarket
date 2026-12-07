@@ -25,9 +25,10 @@
       </a>
 
       <div class="flex items-center gap-1.5 sm:gap-3 flex-nowrap">
-        <button id="floatingCartBtn" onclick="openCartDrawer()" class="hidden flex items-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold px-2.5 py-1.5 rounded-xl text-xs transition relative">
+        <!-- Cart button hidden on mobile top header since mobile bottom bar has Panier button -->
+        <button id="floatingCartBtn" onclick="openCartDrawer()" class="hidden sm:flex items-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold px-2.5 py-1.5 rounded-xl text-xs transition relative">
           <i class="fa-solid fa-cart-shopping me-1 text-emerald-600 text-sm"></i>
-          <span data-i18n="cart_title" class="hidden sm:inline">Panier</span>
+          <span data-i18n="cart_title">Panier</span>
           <span id="cartBadgeCount" class="bg-emerald-600 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1">0</span>
         </button>
 
@@ -69,9 +70,18 @@
     </div>
   </div>
 
-  <!-- Search & Quick Filter Pills Bar -->
+  <!-- Search & Quick Filter Pills Bar - Hidden by Default on Mobile -->
   <div class="max-w-7xl mx-auto px-3 sm:px-6 -mt-5 sm:-mt-6 z-10 relative w-full">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-3.5 sm:p-6 space-y-3.5 w-full overflow-hidden">
+
+    <!-- Mobile Filter Toggle Button -->
+    <div class="sm:hidden mb-2 flex justify-end">
+      <button onclick="toggleMobileSearchFilters()" class="bg-white/95 backdrop-blur-md text-emerald-800 font-bold px-3.5 py-1.5 rounded-xl text-xs shadow-md border border-slate-200 flex items-center space-x-1.5 transition">
+        <i class="fa-solid fa-sliders text-emerald-600"></i>
+        <span id="mobileFilterToggleText">Filtrer & Rechercher 🔍</span>
+      </button>
+    </div>
+
+    <div id="mobileSearchFilterContainer" class="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-3.5 sm:p-6 space-y-3.5 w-full overflow-hidden hidden sm:block">
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 w-full">
         <div class="lg:col-span-2 relative w-full">
