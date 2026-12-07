@@ -108,10 +108,10 @@ exports.createListing = async (req, res) => {
   }
 };
 
-// Search & Filter Listings with Store Open/Closed computed status
+// Search & Filter Listings with Store Open/Closed computed status & PROMO filter
 exports.getListings = async (req, res) => {
   try {
-    const { q, category, neighborhood, condition_type, listing_type, sort, limit = 50, offset = 0 } = req.query;
+    const { q, category, neighborhood, condition_type, listing_type, has_promo, sort, limit = 50, offset = 0 } = req.query;
 
     let sql = `
       SELECT l.*, c.name_fr as category_name_fr, c.name_ar as category_name_ar, c.icon as category_icon,
@@ -127,7 +127,9 @@ exports.getListings = async (req, res) => {
 
     const params = [];
 
-    if (listing_type) {
+    if (has_promo === 'true') {
+      sql += ` AND l.original_price IS NOT NULL AND l.original_price > l.price`;
+    } else if (listing_type) {
       sql += ` AND l.listing_type = ?`;
       params.push(listing_type);
     } else if (!category && !q) {

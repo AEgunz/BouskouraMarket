@@ -1,4 +1,4 @@
-// Vendor Dashboard JavaScript Logic, Dynamic Store Categories, Promo Prices & Operating Hours Manager
+// Vendor Dashboard JavaScript Logic, Dynamic Store Categories, Interactive Promo Toggle & Operating Hours Manager
 
 let myStore = null;
 window.vendorProductsCache = [];
@@ -27,6 +27,70 @@ document.addEventListener('DOMContentLoaded', async () => {
     editForm.addEventListener('submit', handleVendorEditProductSubmit);
   }
 });
+
+function toggleAddPromoField() {
+  const checkbox = document.getElementById('addPromoToggle');
+  const box = document.getElementById('addPromoFieldBox');
+  const origInput = document.getElementById('addOriginalPrice');
+
+  if (checkbox && box) {
+    if (checkbox.checked) {
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+      if (origInput) origInput.value = '';
+      calculateAddModalDiscount();
+    }
+  }
+}
+
+function calculateAddModalDiscount() {
+  const price = parseFloat(document.getElementById('addProdPrice')?.value || 0);
+  const origPrice = parseFloat(document.getElementById('addOriginalPrice')?.value || 0);
+  const badge = document.getElementById('addDiscountBadgePreview');
+
+  if (badge) {
+    if (origPrice > price && price > 0) {
+      const pct = Math.round(((origPrice - price) / origPrice) * 100);
+      badge.textContent = `🏷️ -${pct}% OFF`;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+}
+
+function toggleEditPromoField() {
+  const checkbox = document.getElementById('editPromoToggle');
+  const box = document.getElementById('editPromoFieldBox');
+  const origInput = document.getElementById('editProdOriginalPrice');
+
+  if (checkbox && box) {
+    if (checkbox.checked) {
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+      if (origInput) origInput.value = '';
+      calculateEditModalDiscount();
+    }
+  }
+}
+
+function calculateEditModalDiscount() {
+  const price = parseFloat(document.getElementById('editProdPrice')?.value || 0);
+  const origPrice = parseFloat(document.getElementById('editProdOriginalPrice')?.value || 0);
+  const badge = document.getElementById('editDiscountBadgePreview');
+
+  if (badge) {
+    if (origPrice > price && price > 0) {
+      const pct = Math.round(((origPrice - price) / origPrice) * 100);
+      badge.textContent = `🏷️ -${pct}% OFF`;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+}
 
 function getCategoryOptionsForStore(storeType) {
   const isAr = currentLang === 'ar';
@@ -430,6 +494,14 @@ function openAddProductModal() {
     populateVendorModalCategoryDropdown('vendorAddCategorySelect', myStore.category_type || myStore.type);
   }
 
+  const promoToggle = document.getElementById('addPromoToggle');
+  const promoBox = document.getElementById('addPromoFieldBox');
+  const origInput = document.getElementById('addOriginalPrice');
+  if (promoToggle) promoToggle.checked = false;
+  if (promoBox) promoBox.classList.add('hidden');
+  if (origInput) origInput.value = '';
+  calculateAddModalDiscount();
+
   if (container && container.children.length === 0) {
     const isGrocery = myStore && (myStore.category_type === 'grocery' || myStore.type === 'grocery');
     if (!isGrocery) {
@@ -451,10 +523,27 @@ function openEditVendorProductModal(productId) {
   document.getElementById('editProdId').value = p.id;
   document.getElementById('editProdTitle').value = p.title;
   document.getElementById('editProdPrice').value = p.price;
-  if (document.getElementById('editProdOriginalPrice')) {
-    document.getElementById('editProdOriginalPrice').value = p.original_price || '';
-  }
   document.getElementById('editProdDescription').value = p.description;
+
+  const promoToggle = document.getElementById('editPromoToggle');
+  const promoBox = document.getElementById('editPromoFieldBox');
+  const origInput = document.getElementById('editProdOriginalPrice');
+
+  const hasPromo = p.original_price && parseFloat(p.original_price) > parseFloat(p.price);
+
+  if (promoToggle && promoBox && origInput) {
+    if (hasPromo) {
+      promoToggle.checked = true;
+      promoBox.classList.remove('hidden');
+      origInput.value = p.original_price;
+    } else {
+      promoToggle.checked = false;
+      promoBox.classList.add('hidden');
+      origInput.value = '';
+    }
+  }
+
+  calculateEditModalDiscount();
 
   if (myStore) {
     populateVendorModalCategoryDropdown('editProdSection', myStore.category_type || myStore.type, p.condition_type);

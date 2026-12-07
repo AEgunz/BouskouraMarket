@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Food Category Slider, Clear Seller Online Badges & Promo Strikethrough Prices
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Food Category Slider, Clear Seller Online Badges, Promo Strikethrough & DB Promo Query
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -78,9 +78,10 @@ function renderQuickFilterPills() {
 
   const catPills = [
     { id: '', label: isAr ? '✨ الكل' : '✨ Tous' },
+    { id: 'promo', label: isAr ? '🏷️ تخفيضات وعروض %' : '🏷️ Offres & Promos %' },
     { id: '1', label: isAr ? '💻 إلكترونيات' : '💻 Électronique' },
     { id: '2', label: isAr ? '🚗 سيارات' : '🚗 Véhicules' },
-    { id: '3', label: isAr ? '^{-/-}$ أثاث' : '🛋️ Meubles' },
+    { id: '3', label: isAr ? '🛋️ أثاث' : '🛋️ Meubles' },
     { id: '4', label: isAr ? '👕 موضة' : '👕 Mode' },
     { id: '8', label: isAr ? '🍔 مطاعم' : '🍔 Restos & Food' },
     { id: '9', label: isAr ? '🛒 بقالة' : '🛒 Épicerie' },
@@ -89,7 +90,7 @@ function renderQuickFilterPills() {
   ];
 
   catContainer.innerHTML = catPills.map((pill, idx) => `
-    <button onclick="filterByQuickPill('category', '${pill.id}')" class="quick-pill ${idx === 0 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200'} text-xs font-bold px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full transition shrink-0">
+    <button onclick="filterByQuickPill('category', '${pill.id}')" class="quick-pill ${idx === 0 ? 'bg-emerald-600 text-white shadow-sm' : (pill.id === 'promo' ? 'bg-red-600 text-white shadow-sm font-black' : 'bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200')} text-xs font-bold px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full transition shrink-0">
       ${pill.label}
     </button>
   `).join('');
@@ -115,6 +116,11 @@ function renderQuickFilterPills() {
 
 function filterByQuickPill(type, value) {
   if (type === 'category') {
+    if (value === 'promo') {
+      loadPromoListingsFromDB();
+      return;
+    }
+
     const categorySelect = document.getElementById('categorySelect');
     if (categorySelect) categorySelect.value = value;
   } else if (type === 'neighborhood') {
@@ -132,6 +138,50 @@ function filterByQuickPill(type, value) {
   if (neighborhoodSelect && neighborhoodSelect.value) query.neighborhood = neighborhoodSelect.value;
 
   loadListings(query);
+}
+
+async function loadPromoListingsFromDB() {
+  const grid = document.getElementById('listingsGrid');
+  const countEl = document.getElementById('listingsCount');
+  if (!grid) return;
+
+  grid.innerHTML = `
+    <div class="col-span-full text-center py-12">
+      <i class="fa-solid fa-spinner fa-spin text-3xl text-red-600 mb-3"></i>
+      <p class="text-slate-500 font-medium">Recherche des offres promo en cours...</p>
+    </div>
+  `;
+
+  try {
+    const res = await fetch('/api/listings?has_promo=true');
+    const data = await res.json();
+
+    if (data.success) {
+      const listings = data.listings;
+      if (countEl) countEl.textContent = `${listings.length} ${currentLang === 'ar' ? 'تخفيضات وعروض خاصة' : 'offres promotionnelles'}`;
+
+      if (listings.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-100 p-8">
+            <i class="fa-solid fa-tag text-4xl text-amber-400 mb-3"></i>
+            <h3 class="text-base font-bold text-slate-800">${currentLang === 'ar' ? 'لا توجد تخفيضات حالية.' : 'Aucune offre promotionnelle actuellement.'}</h3>
+            <p class="text-xs text-slate-500 mt-1">${currentLang === 'ar' ? 'تابعنا لمعرفة آخر العروض والتخفيضات اليومية.' : 'Revenez bientôt pour découvrir les prochaines remises !'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = listings.map(item => {
+        if (item.listing_type === 'store_product') {
+          return renderFoodProductCard(item);
+        } else {
+          return renderListingCard(item);
+        }
+      }).join('');
+    }
+  } catch (err) {
+    grid.innerHTML = `<p class="col-span-full text-center text-red-500 py-8">Erreur lors de la recherche des promos.</p>`;
+  }
 }
 
 // SEPARATE FOOD CATEGORY QUICK FILTER CHIPS
@@ -283,8 +333,10 @@ async function loadStoresAndProducts(type, queryParams) {
       let featuredProducts = [];
       let gridProducts = filteredProducts;
 
-      if (targetType === 'food' && filteredProducts.length > 2) {
-        featuredProducts = filteredProducts.slice(0, 3);
+      if (targetType === 'food' && filteredProducts.length > 0) {
+        // Prioritize items that have promo original_price > price for the featured strip!
+        const promoProducts = filteredProducts.filter(p => p.original_price && parseFloat(p.original_price) > parseFloat(p.price));
+        featuredProducts = promoProducts.length > 0 ? promoProducts : filteredProducts.slice(0, 3);
         const featuredIds = featuredProducts.map(p => p.id);
         gridProducts = filteredProducts.filter(p => !featuredIds.includes(p.id));
         if (gridProducts.length === 0) gridProducts = filteredProducts;
