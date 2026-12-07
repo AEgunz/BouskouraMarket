@@ -1,10 +1,10 @@
-// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav & Strict Closed Store Cart Guard
+// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav, Floating PC Messages & Cart Buttons & Strict Closed Store Cart Guard
 
 const translations = {
   fr: {
     site_title: "Bouskoura Market",
     tagline: "Le marché & boutiques hyperlocaux de Bouskoura",
-    tab_classifieds: "Occasion & Neuf 🏷️",
+    tab_classifieds: "Annonces Particuliers 🏷️",
     tab_food: "Food & Restos 🍔",
     tab_groceries: "Épicerie & Hanout 🛒",
     tab_pharmacy: "Pharmacie & Parapharmacie 💊",
@@ -63,7 +63,7 @@ const translations = {
   ar: {
     site_title: "سوق بوسكورة",
     tagline: "السوق والمتاجر المحلية في مدينة بوسكورة",
-    tab_classifieds: "مستعمل وجديد 🏷️",
+    tab_classifieds: "إعلانات السكان والمستعمل 🏷️",
     tab_food: "أكل ومطاعم 🍔",
     tab_groceries: "بقالة وحانوت 🛒",
     tab_pharmacy: "صيدلية وبارافارماسي 💊",
@@ -81,12 +81,12 @@ const translations = {
     messages: "الرسائل",
     admin_panel: "لوحة التحكم",
     login: "تسجيل الدخول",
-    register: "حساب جديد",
-    logout: "تسجيل الخروج",
-    contact_seller: "تواصل مع البائع",
+    register: "إنشاء حساب",
+    logout: "خروج",
+    contact_seller: "التواصل مع البائع",
     make_offer: "تقديم عرض سعر",
-    safe_meeting: "أماكن اللقاء الآمنة في بوسكورة",
-    add_to_cart: "أضف إلى السلة",
+    safe_meeting: "أماكن التقاء آمنة في بوسكورة",
+    add_to_cart: "أضف للسلة",
     view_store: "زيارة المتجر",
     more_from_store: "المزيد من منتجات هذا المتجر",
     cart_title: "سلة التوصيل",
@@ -150,6 +150,7 @@ function setLanguage(lang) {
   updateDOMTranslations();
   renderMobileBottomNav();
   renderFloatingDesktopCartBtn();
+  renderPcFloatingMessagesBtn();
   window.dispatchEvent(new CustomEvent('langChanged', { detail: lang }));
 }
 
@@ -166,8 +167,11 @@ function updateDOMTranslations() {
   const langToggleBtn = document.getElementById('langToggleBtn');
   if (langToggleBtn) {
     langToggleBtn.innerHTML = currentLang === 'fr'
-      ? `<i class="fa-solid fa-globe text-emerald-600 me-1"></i><span class="font-bold">AR</span>`
-      : `<i class="fa-solid fa-globe text-emerald-600 me-1"></i><span class="font-bold">FR</span>`;
+      ? `<i class="fa-solid fa-globe text-emerald-600 me-1"></i><span class="font-bold">العربية</span>`
+      : `<i class="fa-solid fa-globe text-emerald-600 me-1"></i><span class="font-bold">Français</span>`;
+    langToggleBtn.onclick = () => {
+      setLanguage(currentLang === 'fr' ? 'ar' : 'fr');
+    };
   }
 
   const mobileFilterToggleText = document.getElementById('mobileFilterToggleText');
@@ -195,6 +199,7 @@ async function checkAuthStatus() {
   } catch (err) {}
   updateNavbarUI();
   renderMobileBottomNav();
+  renderPcFloatingMessagesBtn();
 }
 
 function updateNavbarUI() {
@@ -285,6 +290,27 @@ function toggleMobileSearchFilters() {
   if (foodPills) {
     foodPills.classList.toggle('hidden');
   }
+}
+
+// FLOATING DESKTOP BOTTOM-LEFT MESSAGES BUTTON (PC Version)
+function renderPcFloatingMessagesBtn() {
+  let btn = document.getElementById('floatingDesktopMsgBtn');
+  if (!btn) {
+    btn = document.createElement('a');
+    btn.id = 'floatingDesktopMsgBtn';
+    btn.href = '/chat.html';
+    btn.className = 'fixed bottom-6 left-6 z-40 hidden sm:flex items-center space-x-2.5 bg-slate-900 hover:bg-black text-white font-extrabold px-4 py-3 rounded-full shadow-2xl transition transform hover:scale-105 border border-slate-700/80 fade-in';
+    document.body.appendChild(btn);
+  }
+
+  const isAr = currentLang === 'ar';
+  btn.innerHTML = `
+    <div class="relative flex items-center justify-center me-1">
+      <i class="fa-regular fa-comments text-emerald-400 text-lg me-1"></i>
+      <span id="pcFloatMsgBadge" class="hidden absolute -top-2.5 -right-2.5 bg-red-500 text-white font-extrabold text-[10px] w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
+    </div>
+    <span class="text-xs font-extrabold text-slate-100">${isAr ? 'الرسائل' : 'Messages'}</span>
+  `;
 }
 
 // FLOATING DESKTOP BOTTOM-RIGHT CART BUTTON (PC Version)
@@ -546,41 +572,34 @@ async function fetchUnreadMessageCount() {
 function updateUnreadMessageBadge(count) {
   const badge = document.getElementById('msgBadgeCount');
   const mobileBadge = document.getElementById('mobileMsgBadge');
+  const pcBadge = document.getElementById('pcFloatMsgBadge');
 
-  if (badge) {
-    if (count > 0) {
-      badge.textContent = count;
-      badge.classList.remove('hidden');
-    } else {
-      badge.classList.add('hidden');
-    }
-  }
+  const countVal = parseInt(count || 0);
 
-  if (mobileBadge) {
-    if (count > 0) {
-      mobileBadge.textContent = count;
-      mobileBadge.classList.remove('hidden');
-    } else {
-      mobileBadge.classList.add('hidden');
+  [badge, mobileBadge, pcBadge].forEach(el => {
+    if (el) {
+      if (countVal > 0) {
+        el.textContent = countVal;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
     }
-  }
+  });
 }
 
 function incrementUnreadBadge() {
   const badge = document.getElementById('msgBadgeCount');
   const mobileBadge = document.getElementById('mobileMsgBadge');
+  const pcBadge = document.getElementById('pcFloatMsgBadge');
 
-  if (badge) {
-    const current = parseInt(badge.textContent || '0');
-    badge.textContent = current + 1;
-    badge.classList.remove('hidden');
-  }
-
-  if (mobileBadge) {
-    const current = parseInt(mobileBadge.textContent || '0');
-    mobileBadge.textContent = current + 1;
-    mobileBadge.classList.remove('hidden');
-  }
+  [badge, mobileBadge, pcBadge].forEach(el => {
+    if (el) {
+      const current = parseInt(el.textContent || '0');
+      el.textContent = current + 1;
+      el.classList.remove('hidden');
+    }
+  });
 }
 
 async function handleLogout() {
@@ -600,506 +619,306 @@ function addToCart(store, item) {
     return;
   }
 
-  let optionsArr = [];
-  try {
-    optionsArr = typeof item.options === 'string' ? JSON.parse(item.options) : item.options;
-  } catch (e) {}
-
-  if (Array.isArray(optionsArr) && optionsArr.length > 0) {
-    openProductOptionsModal(store, item);
-    return;
-  }
-
-  executeAddToCart(store, item, []);
-}
-
-function openProductOptionsModal(store, item) {
-  const existingModal = document.getElementById('productOptionsModal');
-  if (existingModal) existingModal.remove();
-
-  const modal = createProductOptionsModalElement();
-
-  const container = document.getElementById('productOptionsList');
-  const titleEl = document.getElementById('optModalProductTitle');
-  const basePriceEl = document.getElementById('optModalBasePrice');
-
-  titleEl.textContent = item.title;
-  basePriceEl.textContent = `${parseFloat(item.price).toLocaleString()} ${getCurrencySymbol()}`;
-
-  let optionsList = [];
-  try {
-    optionsList = typeof item.options === 'string' ? JSON.parse(item.options) : item.options;
-  } catch (e) {
-    optionsList = [];
-  }
-
-  container.innerHTML = optionsList.map((opt, idx) => `
-    <label class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xl hover:bg-emerald-50/60 cursor-pointer transition">
-      <div class="flex items-center space-x-3 ${currentLang === 'ar' ? 'space-x-reverse' : ''}">
-        <input type="checkbox" name="product_extra_opt" value="${idx}" class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500" onchange='updateOptModalTotalPrice(${item.price}, ${JSON.stringify(optionsList).replace(/'/g, "\\'")})'>
-        ${opt.image ? `<img src="${opt.image}" class="w-10 h-10 rounded-lg object-cover border border-slate-200">` : ''}
-        <span class="font-bold text-xs text-slate-800">${opt.name}</span>
-      </div>
-      <span class="font-extrabold text-xs text-emerald-600">${opt.price > 0 ? `+${opt.price} ${getCurrencySymbol()}` : t('free')}</span>
-    </label>
-  `).join('');
-
-  window._optStoreTemp = store;
-  window._optItemTemp = item;
-  window._optListTemp = optionsList;
-
-  updateOptModalTotalPrice(item.price, optionsList);
-  modal.classList.remove('hidden');
-}
-
-function updateOptModalTotalPrice(basePrice, optionsList) {
-  const checkboxes = document.querySelectorAll('input[name="product_extra_opt"]:checked');
-  let extraTotal = 0;
-  checkboxes.forEach(cb => {
-    const idx = parseInt(cb.value);
-    if (optionsList[idx]) {
-      extraTotal += parseFloat(optionsList[idx].price || 0);
-    }
-  });
-
-  const total = parseFloat(basePrice) + extraTotal;
-  const submitBtn = document.getElementById('optModalSubmitBtn');
-  if (submitBtn) {
-    submitBtn.innerHTML = `<i class="fa-solid fa-cart-plus me-1.5"></i> ${t('add_to_cart')} (${total.toLocaleString()} ${getCurrencySymbol()})`;
-  }
-}
-
-function closeProductOptionsModal() {
-  const modal = document.getElementById('productOptionsModal');
-  if (modal) modal.classList.add('hidden');
-}
-
-function confirmProductOptionsSubmit() {
-  const store = window._optStoreTemp;
-  const item = window._optItemTemp;
-  const optionsList = window._optListTemp;
-
-  if (!store || !item) return;
-
-  const checkboxes = document.querySelectorAll('input[name="product_extra_opt"]:checked');
-  const selectedOpts = [];
-  checkboxes.forEach(cb => {
-    const idx = parseInt(cb.value);
-    if (optionsList[idx]) {
-      selectedOpts.push(optionsList[idx]);
-    }
-  });
-
-  executeAddToCart(store, item, selectedOpts);
-  closeProductOptionsModal();
-}
-
-function createProductOptionsModalElement() {
-  const modalDiv = document.createElement('div');
-  modalDiv.id = 'productOptionsModal';
-  modalDiv.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden';
-  modalDiv.innerHTML = `
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in ${currentLang === 'ar' ? 'text-right' : 'text-left'}">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-        <div>
-          <h3 id="optModalProductTitle" class="font-bold text-slate-900 text-base">${t('customize_title')}</h3>
-          <p id="optModalBasePrice" class="text-xs font-bold text-emerald-600 mt-0.5"></p>
-        </div>
-        <button onclick="closeProductOptionsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
-      </div>
-
-      <div class="space-y-3 mb-6">
-        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">${t('choose_extras')}</label>
-        <div id="productOptionsList" class="space-y-2.5 max-h-60 overflow-y-auto"></div>
-      </div>
-
-      <div class="flex space-x-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeProductOptionsModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-xs transition">
-          ${t('cancel')}
-        </button>
-        <button id="optModalSubmitBtn" type="button" onclick="confirmProductOptionsSubmit()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs shadow-md transition flex items-center justify-center">
-          ${t('add_to_cart')}
-        </button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(modalDiv);
-  return modalDiv;
-}
-
-// EXECUTE ADD TO CART WITHOUT REDIRECTING / WITHOUT OPENING DRAWER
-function executeAddToCart(store, item, selectedOpts = []) {
   if (cart.store && cart.store.id !== store.id) {
-    cart = { store: store, items: [] };
+    if (!confirm(currentLang === 'ar'
+      ? `السلة تحتوي بالفعل على طلبية من متجر "${cart.store.name}". هل تريد إفراغ السلة وبدء طلبية جديدة من "${store.name}"؟`
+      : `Votre panier contient des articles de "${cart.store.name}". Voulez-vous vider le panier et ajouter cet article de "${store.name}" ?`)) {
+      return;
+    }
+    cart.items = [];
   }
 
   cart.store = store;
 
-  const extraTotal = selectedOpts.reduce((sum, opt) => sum + parseFloat(opt.price || 0), 0);
-  const finalPrice = parseFloat(item.price) + extraTotal;
-  const optTitle = selectedOpts.length > 0 ? ` (${selectedOpts.map(o => o.name).join(', ')})` : '';
+  if (item.options && Array.isArray(item.options) && item.options.length > 0) {
+    openCustomizeModal(store, item);
+    return;
+  }
 
-  const itemUniqueId = `${item.id}_${selectedOpts.map(o => o.name).join('_')}`;
+  const existingIdx = cart.items.findIndex(i => i.id === item.id && (!i.selectedOptions || i.selectedOptions.length === 0));
 
-  const existingIdx = cart.items.findIndex(i => i.cart_unique_id === itemUniqueId);
   if (existingIdx > -1) {
     cart.items[existingIdx].quantity += 1;
   } else {
     cart.items.push({
-      cart_unique_id: itemUniqueId,
       id: item.id,
-      title: item.title + optTitle,
-      price: finalPrice,
-      selected_options: selectedOpts,
-      image: (item.images && item.images.length > 0) ? item.images[0] : 'https://via.placeholder.com/100',
-      quantity: 1
+      title: item.title,
+      price: parseFloat(item.price),
+      quantity: 1,
+      image: (item.images && item.images.length > 0) ? item.images[0] : 'https://via.placeholder.com/150',
+      selectedOptions: []
     });
   }
 
   saveCart();
-  updateCartBadge();
-  renderMobileBottomNav();
+  showAlert(currentLang === 'ar' ? 'تمت إضافة المنتج إلى سلة التسوق!' : 'Produit ajouté au panier !', 'success');
   renderFloatingDesktopCartBtn();
-
-  const successMsg = currentLang === 'ar'
-    ? `🛒 تمت إضافة "${item.title}" إلى السلة بنجاح!`
-    : `🛒 "${item.title}" a été ajouté au panier !`;
-
-  showAlert(successMsg, 'success');
+  renderMobileBottomNav();
+  updateHeaderCartBadge();
 }
 
-function openCartDrawer() {
-  let modal = document.getElementById('cartDrawerModal');
-  if (!modal) {
-    modal = createCartDrawerElement();
-  }
-  renderCartDrawer();
-  modal.classList.remove('hidden');
-}
+function openCustomizeModal(store, item) {
+  const existingModal = document.getElementById('customizeModal');
+  if (existingModal) existingModal.remove();
 
-function closeCartDrawer() {
-  const modal = document.getElementById('cartDrawerModal');
-  if (modal) modal.classList.add('hidden');
-}
+  const isAr = currentLang === 'ar';
+  const curr = getCurrencySymbol();
 
-function createCartDrawerElement() {
   const modalDiv = document.createElement('div');
-  modalDiv.id = 'cartDrawerModal';
-  modalDiv.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex justify-end hidden';
+  modalDiv.id = 'customizeModal';
+  modalDiv.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+
   modalDiv.innerHTML = `
-    <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col p-6 overflow-y-auto ${currentLang === 'ar' ? 'text-right' : 'text-left'}">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in ${isAr ? 'text-right' : 'text-left'}">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
         <div>
-          <h3 class="font-bold text-slate-900 text-lg" data-i18n="cart_title">${t('cart_title')}</h3>
-          <p id="cartStoreName" class="text-xs text-emerald-600 font-bold"></p>
+          <h3 class="font-bold text-slate-900 text-base">${t('customize_title')}</h3>
+          <p class="text-xs text-slate-500">${item.title}</p>
         </div>
-        <button onclick="closeCartDrawer()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold">&times;</button>
+        <button onclick="document.getElementById('customizeModal').remove()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
 
-      <!-- Cart Items List -->
-      <div id="cartItemsList" class="flex-1 space-y-3 overflow-y-auto mb-4"></div>
-
-      <!-- Pricing Summary -->
-      <div class="border-t border-slate-200 pt-4 space-y-2 text-xs">
-        <div class="flex justify-between text-slate-600">
-          <span>${currentLang === 'ar' ? 'المجموع الفرعي' : 'Sous-total'}</span>
-          <span id="cartSubtotal" class="font-bold">0.00 ${getCurrencySymbol()}</span>
+      <form id="customizeForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">${t('choose_extras')}</label>
+          <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            ${item.options.map((opt, idx) => `
+              <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                <div class="flex items-center space-x-2.5 ${isAr ? 'space-x-reverse' : ''}">
+                  <input type="checkbox" name="extra_opt" value="${idx}" class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500">
+                  ${opt.image ? `<img src="${opt.image}" class="w-8 h-8 rounded-lg object-cover">` : ''}
+                  <span class="text-xs font-semibold text-slate-800">${opt.name}</span>
+                </div>
+                <span class="text-xs font-bold text-emerald-600">${opt.price > 0 ? `+${opt.price} ${curr}` : t('free')}</span>
+              </label>
+            `).join('')}
+          </div>
         </div>
-        <div class="flex justify-between text-slate-600">
-          <span data-i18n="delivery_fee">${t('delivery_fee')}</span>
-          <span id="cartDeliveryFee" class="font-bold text-emerald-600">0.00 ${getCurrencySymbol()}</span>
+
+        <div class="flex space-x-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="document.getElementById('customizeModal').remove()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
+            ${t('cancel')}
+          </button>
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition">
+            ${t('add_to_cart')}
+          </button>
         </div>
-        <div class="flex justify-between text-slate-900 font-extrabold text-base pt-2 border-t border-slate-100">
-          <span data-i18n="total">${t('total')}</span>
-          <span id="cartTotal" class="text-emerald-600">0.00 ${getCurrencySymbol()}</span>
-        </div>
-      </div>
-
-      <!-- Checkout Action Button -->
-      <button onclick="toggleCheckoutForm()" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-xs shadow-md transition text-center flex items-center justify-center space-x-2">
-        <i class="fa-solid fa-motorcycle me-1"></i>
-        <span data-i18n="checkout">${t('checkout')}</span>
-      </button>
-
-      <!-- Customer Checkout Address Form -->
-      <div id="checkoutFormBox" class="mt-4 pt-4 border-t border-slate-200 space-y-3 hidden">
-        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700">${currentLang === 'ar' ? 'عنوان ومعلومات التوصيل' : 'Coordonnées de Livraison'}</h4>
-        <input type="text" id="custName" placeholder="${currentLang === 'ar' ? 'الاسم الكامل *' : 'Nom et Prénom *'}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
-        <input type="text" id="custPhone" placeholder="${currentLang === 'ar' ? 'رقم الهاتف *' : 'Numéro de Téléphone *'}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
-        <select id="custNeighborhood" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
-          <option value="Ville Verte">Ville Verte</option>
-          <option value="Bouskoura Centre">Bouskoura Centre</option>
-          <option value="Victoria">Victoria</option>
-          <option value="Ennassr">Ennassr</option>
-          <option value="Oulad Saleh">Oulad Saleh</option>
-          <option value="Bouskoura Forêt">Bouskoura Forêt</option>
-        </select>
-        <textarea id="custAddress" rows="2" placeholder="${currentLang === 'ar' ? 'العنوان الكامل للتوصيل في بوسكورة *' : 'Adresse exacte de livraison à Bouskoura *'}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"></textarea>
-
-        <button onclick="submitDeliveryOrder()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition">
-          ${currentLang === 'ar' ? 'تأكيد وإرسال الطلب للموزع' : 'Confirmer et Envoyer au Livreur'}
-        </button>
-      </div>
+      </form>
     </div>
   `;
+
   document.body.appendChild(modalDiv);
-  return modalDiv;
-}
 
-function removeFromCart(itemId) {
-  cart.items = cart.items.filter(i => (i.cart_unique_id || i.id) !== itemId);
-  if (cart.items.length === 0) cart.store = null;
-  saveCart();
-  updateCartBadge();
-  renderMobileBottomNav();
-  renderFloatingDesktopCartBtn();
-  renderCartDrawer();
-}
+  document.getElementById('customizeForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const checked = Array.from(modalDiv.querySelectorAll('input[name="extra_opt"]:checked')).map(cb => item.options[parseInt(cb.value)]);
 
-function updateCartQuantity(itemId, delta) {
-  const item = cart.items.find(i => (i.cart_unique_id || i.id) === itemId);
-  if (item) {
-    item.quantity += delta;
-    if (item.quantity <= 0) {
-      removeFromCart(itemId);
-    } else {
-      saveCart();
-      updateCartBadge();
-      renderMobileBottomNav();
-      renderFloatingDesktopCartBtn();
-      renderCartDrawer();
-    }
-  }
+    let unitPrice = parseFloat(item.price);
+    checked.forEach(o => { unitPrice += parseFloat(o.price || 0); });
+
+    cart.items.push({
+      id: item.id,
+      title: item.title,
+      price: unitPrice,
+      quantity: 1,
+      image: (item.images && item.images.length > 0) ? item.images[0] : 'https://via.placeholder.com/150',
+      selectedOptions: checked
+    });
+
+    saveCart();
+    modalDiv.remove();
+    showAlert(isAr ? 'تمت إضافة الوجبة المخصصة إلى السلة!' : 'Plat personnalisé ajouté au panier !', 'success');
+    renderFloatingDesktopCartBtn();
+    renderMobileBottomNav();
+    updateHeaderCartBadge();
+  });
 }
 
 function saveCart() {
   localStorage.setItem('bouskoura_cart', JSON.stringify(cart));
 }
 
-function updateCartBadge() {
-  const badge = document.getElementById('cartBadgeCount');
-  const cartBtn = document.getElementById('floatingCartBtn');
-  const totalCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+function updateHeaderCartBadge() {
+  const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+  const badge = document.getElementById('headerCartCount');
+  if (badge) badge.textContent = count;
 
-  if (badge) {
-    badge.textContent = totalCount;
-    if (totalCount > 0) badge.classList.remove('hidden');
-    else badge.classList.add('hidden');
-  }
+  const floatBadge = document.getElementById('floatCartBadge');
+  const floatSubtotal = document.getElementById('floatCartSubtotal');
+  const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
-  if (cartBtn) {
-    if (totalCount > 0) {
-      cartBtn.classList.remove('hidden');
-      cartBtn.classList.add('hidden', 'sm:flex');
-    } else {
-      cartBtn.classList.add('hidden');
-      cartBtn.classList.remove('sm:flex');
-    }
-  }
-
-  renderFloatingDesktopCartBtn();
+  if (floatBadge) floatBadge.textContent = count;
+  if (floatSubtotal) floatSubtotal.textContent = `${subtotal.toLocaleString()} ${getCurrencySymbol()}`;
 }
 
-function renderCartDrawer() {
-  const container = document.getElementById('cartItemsList');
+function openCartDrawer() {
+  const drawer = document.getElementById('cartDrawer');
+  if (drawer) {
+    renderCartDrawerContent();
+    drawer.classList.remove('hidden');
+  }
+}
+
+function toggleCartDrawer() {
+  const drawer = document.getElementById('cartDrawer');
+  if (drawer) {
+    if (drawer.classList.contains('hidden')) {
+      renderCartDrawerContent();
+      drawer.classList.remove('hidden');
+    } else {
+      drawer.classList.add('hidden');
+    }
+  }
+}
+
+function renderCartDrawerContent() {
+  const container = document.getElementById('cartItemsContainer');
+  const storeHeader = document.getElementById('cartStoreHeader');
   const storeNameEl = document.getElementById('cartStoreName');
-  const subtotalEl = document.getElementById('cartSubtotal');
-  const deliveryEl = document.getElementById('cartDeliveryFee');
-  const totalEl = document.getElementById('cartTotal');
-  const checkoutBtn = document.querySelector('#cartDrawerModal button[onclick="toggleCheckoutForm()"]');
+  const storeFeeEl = document.getElementById('cartStoreDeliveryFee');
+  const checkoutBox = document.getElementById('checkoutFormContainer');
 
   if (!container) return;
 
   const curr = getCurrencySymbol();
   const isAr = currentLang === 'ar';
 
-  if (cart.items.length === 0) {
-    container.innerHTML = `<p class="text-center py-8 text-slate-400 text-sm">${t('empty_cart')}</p>`;
-    if (storeNameEl) storeNameEl.textContent = '';
-    if (subtotalEl) subtotalEl.textContent = `0.00 ${curr}`;
-    if (deliveryEl) deliveryEl.textContent = `0.00 ${curr}`;
-    if (totalEl) totalEl.textContent = `0.00 ${curr}`;
+  if (!cart.store || cart.items.length === 0) {
+    if (storeHeader) storeHeader.classList.add('hidden');
+    if (checkoutBox) checkoutBox.classList.add('hidden');
+    container.innerHTML = `<p class="text-center py-10 text-slate-400 text-xs font-semibold">${t('empty_cart')}</p>`;
     return;
   }
 
-  // Check if store is open
-  const isStoreOpen = cart.store ? (cart.store.computed_is_open === 1 || cart.store.computed_is_open === undefined) && cart.store.is_open !== 0 : true;
-
-  if (storeNameEl) storeNameEl.textContent = cart.store ? cart.store.name : '';
-
-  const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const deliveryFee = cart.store ? parseFloat(cart.store.delivery_fee || 10) : 10;
-  const total = subtotal + deliveryFee;
-
-  let closedWarningHtml = '';
-  if (!isStoreOpen) {
-    closedWarningHtml = `
-      <div class="bg-red-50 border border-red-200 text-red-800 p-3 rounded-xl text-xs font-bold text-center mb-3">
-        🔴 ${isAr ? 'عذراً، هذا المتجر مغلق حالياً ولا يستقبل طلبات التوصيل' : 'Ce commerce est actuellement FERMÉ. Impossible de commander.'}
-      </div>
-    `;
+  if (storeHeader) {
+    storeNameEl.textContent = cart.store.name;
+    storeFeeEl.textContent = `${t('delivery_fee')}: ${parseFloat(cart.store.delivery_fee).toFixed(0)} ${curr}`;
+    storeHeader.classList.remove('hidden');
   }
 
-  container.innerHTML = closedWarningHtml + cart.items.map(item => `
-    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
-      <div class="flex items-center space-x-3 ${isAr ? 'space-x-reverse' : ''}">
-        <img src="${item.image}" class="w-12 h-12 rounded-lg object-cover">
-        <div>
-          <h4 class="font-bold text-xs text-slate-800 line-clamp-1">${item.title}</h4>
-          <p class="text-xs font-bold text-emerald-600">${item.price.toLocaleString()} ${curr}</p>
-        </div>
+  container.innerHTML = cart.items.map((item, idx) => `
+    <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+      <img src="${item.image}" class="w-12 h-12 rounded-lg object-cover shrink-0">
+      <div class="flex-1 min-w-0">
+        <h4 class="font-bold text-xs text-slate-800 truncate">${item.title}</h4>
+        ${item.selectedOptions && item.selectedOptions.length > 0 ? `
+          <p class="text-[10px] text-slate-500 truncate">+ ${item.selectedOptions.map(o => o.name).join(', ')}</p>
+        ` : ''}
+        <p class="text-xs font-extrabold text-emerald-600 mt-0.5">${item.price.toLocaleString()} ${curr}</p>
       </div>
-      <div class="flex items-center space-x-2">
-        <button onclick="updateCartQuantity('${item.cart_unique_id || item.id}', -1)" class="w-6 h-6 rounded bg-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-300">-</button>
-        <span class="text-xs font-bold text-slate-800">${item.quantity}</span>
-        <button onclick="updateCartQuantity('${item.cart_unique_id || item.id}', 1)" class="w-6 h-6 rounded bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700">+</button>
+
+      <div class="flex items-center space-x-1.5 ${isAr ? 'space-x-reverse' : ''}">
+        <button onclick="updateCartQuantity(${idx}, -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs flex items-center justify-center">-</button>
+        <span class="text-xs font-black text-slate-800 px-1">${item.quantity}</span>
+        <button onclick="updateCartQuantity(${idx}, 1)" class="w-6 h-6 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center">+</button>
       </div>
     </div>
   `).join('');
 
-  if (subtotalEl) subtotalEl.textContent = `${subtotal.toLocaleString()} ${curr}`;
-  if (deliveryEl) deliveryEl.textContent = `${deliveryFee.toLocaleString()} ${curr}`;
-  if (totalEl) totalEl.textContent = `${total.toLocaleString()} ${curr}`;
+  const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const deliveryFee = parseFloat(cart.store.delivery_fee || 10);
+  const total = subtotal + deliveryFee;
 
-  if (checkoutBtn) {
-    if (!isStoreOpen) {
-      checkoutBtn.disabled = true;
-      checkoutBtn.classList.add('opacity-50', 'cursor-not-allowed');
-      checkoutBtn.classList.remove('hover:bg-emerald-700');
-    } else {
-      checkoutBtn.disabled = false;
-      checkoutBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      checkoutBtn.classList.add('hover:bg-emerald-700');
+  document.getElementById('cartSubtotal').textContent = `${subtotal.toLocaleString()} ${curr}`;
+  document.getElementById('cartDeliveryFee').textContent = `${deliveryFee.toLocaleString()} ${curr}`;
+  document.getElementById('cartTotal').textContent = `${total.toLocaleString()} ${curr}`;
+
+  if (checkoutBox) checkoutBox.classList.remove('hidden');
+}
+
+function updateCartQuantity(index, delta) {
+  if (cart.items[index]) {
+    cart.items[index].quantity += delta;
+    if (cart.items[index].quantity <= 0) {
+      cart.items.splice(index, 1);
     }
+    if (cart.items.length === 0) {
+      cart.store = null;
+    }
+    saveCart();
+    renderCartDrawerContent();
+    renderFloatingDesktopCartBtn();
+    renderMobileBottomNav();
+    updateHeaderCartBadge();
   }
 }
 
-function toggleCheckoutForm() {
-  if (cart.items.length === 0) {
+// ALERT SYSTEM
+function showAlert(message, type = 'info') {
+  const existingAlert = document.getElementById('globalAlert');
+  if (existingAlert) existingAlert.remove();
+
+  const alertDiv = document.createElement('div');
+  alertDiv.id = 'globalAlert';
+  const bgClass = type === 'error' ? 'bg-red-600' : (type === 'success' ? 'bg-emerald-600' : 'bg-slate-900');
+
+  alertDiv.className = `fixed top-5 left-1/2 -translate-x-1/2 z-50 ${bgClass} text-white px-5 py-3 rounded-2xl shadow-2xl text-xs font-bold flex items-center space-x-2 fade-in max-w-sm text-center border border-white/20`;
+  alertDiv.innerHTML = `<span>${message}</span>`;
+
+  document.body.appendChild(alertDiv);
+  setTimeout(() => { if (alertDiv) alertDiv.remove(); }, 3500);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  setLanguage(currentLang);
+  checkAuthStatus();
+  renderFloatingDesktopCartBtn();
+  renderPcFloatingMessagesBtn();
+  renderMobileBottomNav();
+  updateHeaderCartBadge();
+
+  const checkoutForm = document.getElementById('deliveryCheckoutForm');
+  if (checkoutForm) {
+    checkoutForm.addEventListener('submit', handleDeliveryCheckoutSubmit);
+  }
+});
+
+async function handleDeliveryCheckoutSubmit(e) {
+  e.preventDefault();
+  if (!cart.store || cart.items.length === 0) {
     showAlert('Votre panier est vide.', 'error');
     return;
   }
 
-  const isStoreOpen = (cart.store.computed_is_open === 1 || cart.store.computed_is_open === undefined) && cart.store.is_open !== 0;
-  if (!isStoreOpen) {
-    const isAr = currentLang === 'ar';
-    showAlert(isAr ? 'عذراً، هذا المتجر مغلق حالياً ولا يستقبل طلبات التوصيل!' : 'Désolé, ce commerce est actuellement fermé et n\'accepte pas de commande.', 'error');
-    return;
-  }
-
-  const formBox = document.getElementById('checkoutFormBox');
-  if (formBox) {
-    formBox.classList.toggle('hidden');
-  }
-
-  if (currentUser) {
-    const custName = document.getElementById('custName');
-    const custPhone = document.getElementById('custPhone');
-    const custNeighborhood = document.getElementById('custNeighborhood');
-    if (custName) custName.value = currentUser.name;
-    if (custPhone) custPhone.value = currentUser.phone;
-    if (custNeighborhood) custNeighborhood.value = currentUser.neighborhood;
-  }
-}
-
-async function submitDeliveryOrder() {
-  if (cart.items.length === 0 || !cart.store) {
-    showAlert('Votre panier est vide.', 'error');
-    return;
-  }
-
-  // Prevent ordering if store is closed
-  const isStoreOpen = (cart.store.computed_is_open === 1 || cart.store.computed_is_open === undefined) && cart.store.is_open !== 0;
-  if (!isStoreOpen) {
-    const isAr = currentLang === 'ar';
-    showAlert(isAr ? 'عذراً، هذا المتجر مغلق حالياً ولا يستقبل طلبات التوصيل!' : 'Désolé, ce commerce est actuellement fermé et n\'accepte pas de commande.', 'error');
-    return;
-  }
-
-  const name = document.getElementById('custName').value.trim();
-  const phone = document.getElementById('custPhone').value.trim();
-  const neighborhood = document.getElementById('custNeighborhood').value;
-  const address = document.getElementById('custAddress').value.trim();
-
-  if (!name || !phone || !address) {
-    showAlert('Veuillez remplir votre nom, téléphone et adresse exacte.', 'error');
-    return;
-  }
-
+  const formData = new FormData(e.target);
   const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const deliveryFee = parseFloat(cart.store.delivery_fee || 10);
   const totalPrice = subtotal + deliveryFee;
 
-  const orderPayload = {
-    store_id: cart.store.id,
-    customer_name: name,
-    customer_phone: phone,
-    neighborhood: neighborhood,
-    delivery_address: address,
-    items: cart.items,
-    subtotal: subtotal,
-    delivery_fee: deliveryFee,
-    total_price: totalPrice
-  };
+  formData.append('store_id', cart.store.id);
+  formData.append('items', JSON.stringify(cart.items));
+  formData.append('subtotal', subtotal);
+  formData.append('delivery_fee', deliveryFee);
+  formData.append('total_price', totalPrice);
+
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const originalText = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> ${t('loading')}`;
 
   try {
-    const res = await fetch(`/api/stores/${cart.store.id}/orders`, {
+    const res = await fetch('/api/stores/orders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(orderPayload)
+      body: formData
     });
 
     const data = await res.json();
     if (data.success) {
-      showAlert('Commande envoyée au livreur avec succès !', 'success');
+      showAlert('Commande de livraison envoyée avec succès !', 'success');
       cart = { store: null, items: [] };
       saveCart();
-      updateCartBadge();
-      renderMobileBottomNav();
+      toggleCartDrawer();
       renderFloatingDesktopCartBtn();
-      closeCartDrawer();
+      renderMobileBottomNav();
+      updateHeaderCartBadge();
+      e.target.reset();
     } else {
       showAlert(data.message, 'error');
     }
   } catch (err) {
     showAlert('Erreur lors de l\'envoi de la commande.', 'error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalText;
   }
 }
-
-// Toast Alert Notification
-function showAlert(message, type = 'success') {
-  const alertContainer = document.getElementById('toastContainer') || createToastContainer();
-  const alert = document.createElement('div');
-  const isSuccess = type === 'success';
-  alert.className = `p-4 rounded-lg shadow-lg text-white font-medium text-sm flex items-center justify-between fade-in ${isSuccess ? 'bg-emerald-600' : 'bg-red-600'}`;
-  alert.innerHTML = `
-    <span>${message}</span>
-    <button onclick="this.parentElement.remove()" class="ml-4 text-white opacity-80 hover:opacity-100">&times;</button>
-  `;
-  alertContainer.appendChild(alert);
-  setTimeout(() => { alert.remove(); }, 4000);
-}
-
-function createToastContainer() {
-  const container = document.createElement('div');
-  container.id = 'toastContainer';
-  container.className = 'fixed bottom-16 right-5 z-50 flex flex-col space-y-2 max-w-md w-full px-4';
-  document.body.appendChild(container);
-  return container;
-}
-
-// Initialize on DOM load
-document.addEventListener('DOMContentLoaded', () => {
-  setLanguage(currentLang);
-  checkAuthStatus();
-  updateCartBadge();
-  renderMobileBottomNav();
-  renderFloatingDesktopCartBtn();
-
-  const langBtn = document.getElementById('langToggleBtn');
-  if (langBtn) {
-    langBtn.addEventListener('click', () => {
-      setLanguage(currentLang === 'fr' ? 'ar' : 'fr');
-    });
-  }
-});

@@ -35,21 +35,8 @@
         </div>
       </a>
 
-      <!-- Header Action Buttons -->
+      <!-- Header Action Buttons (Clean & Minimal) -->
       <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
-        <a href="/chat.html" class="hidden sm:flex items-center text-slate-700 hover:text-emerald-600 font-bold px-2.5 py-1.5 rounded-xl text-xs bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap relative">
-          <i class="fa-regular fa-comments text-sm me-1 text-emerald-600"></i>
-          <span data-i18n="messages">Messages</span>
-          <span id="msgBadgeCount" class="hidden bg-red-500 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1">0</span>
-        </a>
-
-        <!-- Desktop Floating/Header Cart Button -->
-        <button onclick="toggleCartDrawer()" class="hidden sm:flex items-center text-slate-700 hover:text-emerald-600 font-bold px-3 py-1.5 rounded-xl text-xs bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/60 transition whitespace-nowrap relative">
-          <i class="fa-solid fa-cart-shopping text-sm me-1.5 text-emerald-600"></i>
-          <span data-i18n="cart_title">Panier</span>
-          <span id="headerCartCount" class="bg-emerald-600 text-white font-black text-[10px] px-2 py-0.5 rounded-full ml-1.5 shadow-xs">0</span>
-        </button>
-
         <div id="authNavContainer" class="flex items-center gap-1.5 sm:gap-2"></div>
 
         <button id="langToggleBtn" class="text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition text-slate-700 flex items-center shadow-2xs">
@@ -74,7 +61,7 @@
       <!-- 4 Main Dual Commerce Tabs -->
       <div class="pt-2 sm:pt-4 flex justify-center gap-2 sm:gap-3 flex-wrap">
         <button id="tabBtn-classifieds" onclick="switchMarketplaceTab('classifieds')" class="bg-emerald-600 text-white font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition border border-emerald-500/50">
-          <span data-i18n="tab_classifieds">Occasion & Neuf 🏷️</span>
+          <span data-i18n="tab_classifieds">Annonces Particuliers 🏷️</span>
         </button>
         <button id="tabBtn-food" onclick="switchMarketplaceTab('food')" class="bg-white text-slate-700 hover:bg-slate-100 font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm transition">
           <span data-i18n="tab_food">Food & Restos 🍔</span>

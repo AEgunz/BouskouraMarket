@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Clean Top Promo Carousel Across All Categories & Tab Switch Reset
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Clean Top Promo Carousel & Intelligent Category Search Mapping
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -95,7 +95,7 @@ function renderQuickFilterPills() {
     { id: 'promo', label: isAr ? '🏷️ تخفيضات وعروض %' : '🏷️ Offres & Promos %' },
     { id: '1', label: isAr ? '💻 إلكترونيات' : '💻 Électronique' },
     { id: '2', label: isAr ? '🚗 سيارات' : '🚗 Véhicules' },
-    { id: '3', label: isAr ? '<ctrl42> أثاث' : '🛋️ Meubles' },
+    { id: '3', label: isAr ? '🛋️ أثاث' : '🛋️ Meubles' },
     { id: '4', label: isAr ? '👕 موضة' : '👕 Mode' },
     { id: '8', label: isAr ? '🍔 مطاعم' : '🍔 Restos & Food' },
     { id: '9', label: isAr ? '🛒 بقالة' : '🛒 Épicerie' },
@@ -216,6 +216,7 @@ function populateCategoryDropdowns(categories) {
   selectElements.forEach(select => {
     const defaultOptionText = select.getAttribute('data-default') || (currentLang === 'ar' ? 'جميع الأصناف' : 'Toutes les catégories');
     select.innerHTML = `<option value="">${defaultOptionText}</option>`;
+
     categories.forEach(cat => {
       const name = currentLang === 'ar' ? cat.name_ar : cat.name_fr;
       select.innerHTML += `<option value="${cat.id}">${name}</option>`;
@@ -234,6 +235,14 @@ async function loadListings(queryParams = {}) {
       <p class="text-slate-500 font-medium">${t('loading')}</p>
     </div>
   `;
+
+  // If a store category is selected in the search dropdown (IDs >= 8):
+  if (queryParams.category && parseInt(queryParams.category) >= 8) {
+    const catId = parseInt(queryParams.category);
+    const storeMode = catId === 8 ? 'food' : (catId === 9 ? 'groceries' : (catId === 10 ? 'pharmacy' : 'food'));
+    loadStoresAndProducts(storeMode, queryParams);
+    return;
+  }
 
   if (activeMode === 'food' || activeMode === 'groceries' || activeMode === 'pharmacy') {
     loadStoresAndProducts(activeMode, queryParams);
@@ -262,14 +271,26 @@ async function loadListings(queryParams = {}) {
   }
 }
 
-// Load Food / Grocery / Pharmacy Section with Top Brands Strip & Stores Cards Grid
+// Load Food / Grocery / Pharmacy Section with Intelligent Category Filter Mapping
 async function loadStoresAndProducts(type, queryParams) {
   const grid = document.getElementById('listingsGrid');
   const countEl = document.getElementById('listingsCount');
 
   try {
-    const targetType = type === 'groceries' ? 'grocery' : type;
-    const searchParams = new URLSearchParams({ ...queryParams, type: targetType });
+    let targetType = type === 'groceries' ? 'grocery' : type;
+
+    // Handle category ID selection in search dropdown
+    if (queryParams.category) {
+      const catId = parseInt(queryParams.category);
+      if (catId === 8) targetType = 'food';
+      else if (catId === 9) targetType = 'grocery';
+      else if (catId === 10) targetType = 'pharmacy';
+      else if (catId === 11) targetType = 'books';
+      else if (catId === 12) targetType = 'custom-print';
+      else if (catId === 13) targetType = 'retail';
+    }
+
+    const searchParams = new URLSearchParams({ ...queryParams, type: targetType, category_type: targetType });
     const storesRes = await fetch(`/api/stores?${searchParams.toString()}`);
     const storesData = await storesRes.json();
 

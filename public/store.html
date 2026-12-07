@@ -20,18 +20,6 @@
       </a>
 
       <div class="flex items-center gap-2 sm:gap-3 flex-nowrap">
-        <button id="floatingCartBtn" onclick="openCartDrawer()" class="flex items-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold px-3 py-1.5 rounded-xl text-xs transition relative">
-          <i class="fa-solid fa-cart-shopping me-1.5 text-emerald-600 text-sm"></i>
-          <span data-i18n="cart_title">Panier</span>
-          <span id="cartBadgeCount" class="bg-emerald-600 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1.5">0</span>
-        </button>
-
-        <a href="/chat.html" class="flex items-center text-slate-700 hover:text-emerald-600 font-bold px-2.5 py-1.5 rounded-xl text-xs bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap relative">
-          <i class="fa-regular fa-comments text-sm me-1.5 text-emerald-600"></i>
-          <span data-i18n="messages">Messages</span>
-          <span id="msgBadgeCount" class="hidden bg-red-500 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full ml-1">0</span>
-        </a>
-
         <div id="authNavContainer" class="flex items-center gap-2 flex-nowrap"></div>
 
         <button id="langToggleBtn" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition text-slate-700 whitespace-nowrap flex items-center">
@@ -42,119 +30,111 @@
     </div>
   </header>
 
-  <!-- Store Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
-    <div id="storeViewContainer">
-      <div class="text-center py-20">
-        <i class="fa-solid fa-spinner fa-spin text-4xl text-emerald-600 mb-3"></i>
-        <p class="text-slate-500 text-sm font-medium">Chargement du commerce...</p>
+  <!-- Store Profile & Cover Header -->
+  <div id="storeHeaderContainer" class="w-full bg-white border-b border-slate-200 relative">
+    <!-- Populated by store.js -->
+  </div>
+
+  <!-- Store Products Section -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
+
+    <!-- Store Category Nav Chips / Search -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900" id="storeSectionTitle">Produits & Menu de la boutique</h2>
+        <p class="text-xs text-slate-500">Sélectionnez vos articles et commandez votre livraison à domicile</p>
       </div>
+
+      <div class="w-full sm:w-auto flex items-center space-x-2">
+        <div class="relative w-full sm:w-64">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+          <input type="text" id="storeProductSearchInput" placeholder="Chercher un produit ou un plat..." class="w-full pl-8 pr-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-emerald-600">
+        </div>
+      </div>
+    </div>
+
+    <!-- Store Category Aisles / Sections Pills Bar -->
+    <div id="storeCategoryPillsBar" class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none w-full border-b border-slate-100">
+      <!-- Populated dynamically by store.js -->
+    </div>
+
+    <!-- Products Grid (2 Cards per line on Mobile) -->
+    <div id="storeProductsGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+      <!-- Populated by store.js -->
     </div>
   </main>
 
-  <!-- Add Product Modal (For Store Owner) -->
-  <div id="addProductModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in text-left">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-        <h3 class="font-bold text-slate-900 text-base">Ajouter un produit / plat</h3>
-        <button onclick="closeAddProductModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+  <!-- Shopping Cart & Delivery Checkout Drawer -->
+  <div id="cartDrawer" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex justify-end hidden">
+    <div class="bg-white max-w-md w-full h-full p-6 shadow-2xl flex flex-col justify-between overflow-y-auto fade-in">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+          <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-basket-shopping text-emerald-600 text-xl"></i>
+            <h3 class="font-bold text-slate-900 text-lg" data-i18n="cart_title">Mon Panier de Livraison</h3>
+          </div>
+          <button onclick="toggleCartDrawer()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold">&times;</button>
+        </div>
+
+        <div id="cartStoreHeader" class="bg-emerald-50 border border-emerald-200/60 rounded-xl p-3 mb-4 flex items-center justify-between hidden">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Commande auprès de:</span>
+            <h4 id="cartStoreName" class="font-bold text-slate-900 text-sm">Boutique</h4>
+          </div>
+          <span id="cartStoreDeliveryFee" class="text-xs font-bold text-emerald-800 bg-white px-2.5 py-1 rounded-lg border border-emerald-100">Frais: 10 DH</span>
+        </div>
+
+        <div id="cartItemsContainer" class="space-y-3 mb-6">
+          <p class="text-center py-8 text-slate-400 text-xs" data-i18n="empty_cart">Votre panier est vide.</p>
+        </div>
       </div>
 
-      <form id="addProductForm" enctype="multipart/form-data" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Titre / Nom du plat *</label>
-          <input type="text" name="title" required placeholder="ex: Pizza Royale ou Burger Double Cheese" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+      <div id="checkoutFormContainer" class="border-t border-slate-200 pt-4 space-y-3 hidden">
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between text-slate-600">
+            <span data-i18n="subtotal">Sous-total :</span>
+            <span id="cartSubtotal" class="font-bold">0 MAD</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span data-i18n="delivery_fee">Frais de livraison :</span>
+            <span id="cartDeliveryFee" class="font-bold">10 MAD</span>
+          </div>
+          <div class="flex justify-between text-slate-900 text-sm font-extrabold border-t border-slate-100 pt-2">
+            <span data-i18n="total">Total à payer à la livraison :</span>
+            <span id="cartTotal" class="text-emerald-600">0 MAD</span>
+          </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Prix (MAD) *</label>
-          <input type="number" step="0.01" name="price" required placeholder="ex: 45" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
-        </div>
+        <form id="deliveryCheckoutForm" class="space-y-2.5 pt-2">
+          <input type="text" name="customer_name" required placeholder="Votre Nom & Prénom *" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+          <input type="text" name="customer_phone" required placeholder="Votre Numéro de Téléphone *" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+          <input type="text" name="delivery_address" required placeholder="Adresse exacte de livraison *" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Description</label>
-          <textarea name="description" rows="3" placeholder="Ingrédients, taille..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></textarea>
-        </div>
+          <select name="neighborhood" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+            <option value="Ville Verte">Ville Verte</option>
+            <option value="Bouskoura Centre">Bouskoura Centre</option>
+            <option value="Victoria">Victoria</option>
+            <option value="Ennassr">Ennassr</option>
+            <option value="Oulad Saleh">Oulad Saleh</option>
+            <option value="Bouskoura Forêt">Bouskoura Forêt</option>
+          </select>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Photos du produit (jusqu'à 6 photos)</label>
-          <input type="file" name="images" multiple accept="image/*" class="w-full text-xs text-slate-500">
-        </div>
+          <!-- Optional Prescription / Attachment File Upload -->
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">Fichier / Ordonnance Médicale (Optionnel)</label>
+            <input type="file" name="attachment" class="w-full text-[10px] text-slate-500">
+          </div>
 
-        <div class="flex space-x-2 pt-2">
-          <button type="button" onclick="closeAddProductModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
-            Annuler
+          <textarea name="notes" rows="2" placeholder="Notes ou instructions pour le livreur..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"></textarea>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-md transition flex items-center justify-center">
+            <i class="fa-solid fa-motorcycle me-2"></i>
+            <span data-i18n="checkout">Valider la Commande (Paiement Cash)</span>
           </button>
-          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition">
-            Ajouter au Menu
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Cart & Checkout Modal Drawer -->
-  <div id="cartDrawerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex justify-end hidden">
-    <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col p-6 overflow-y-auto">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-        <div>
-          <h3 class="font-bold text-slate-900 text-lg" data-i18n="cart_title">Mon Panier de Livraison</h3>
-          <p id="cartStoreName" class="text-xs text-emerald-600 font-bold"></p>
-        </div>
-        <button onclick="closeCartDrawer()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold">&times;</button>
-      </div>
-
-      <!-- Cart Items List -->
-      <div id="cartItemsList" class="flex-1 space-y-3 overflow-y-auto mb-4"></div>
-
-      <!-- Pricing Summary -->
-      <div class="border-t border-slate-200 pt-4 space-y-2 text-xs">
-        <div class="flex justify-between text-slate-600">
-          <span>Sous-total</span>
-          <span id="cartSubtotal" class="font-bold">0.00 MAD</span>
-        </div>
-        <div class="flex justify-between text-slate-600">
-          <span data-i18n="delivery_fee">Frais de livraison</span>
-          <span id="cartDeliveryFee" class="font-bold text-emerald-600">0.00 MAD</span>
-        </div>
-        <div class="flex justify-between text-slate-900 font-extrabold text-base pt-2 border-t border-slate-100">
-          <span data-i18n="total">Total</span>
-          <span id="cartTotal" class="text-emerald-600">0.00 MAD</span>
-        </div>
-      </div>
-
-      <!-- Checkout Action Button -->
-      <button onclick="toggleCheckoutForm()" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-xs shadow-md transition text-center flex items-center justify-center space-x-2">
-        <i class="fa-solid fa-motorcycle me-1"></i>
-        <span data-i18n="checkout">Passer la commande de livraison</span>
-      </button>
-
-      <!-- Customer Checkout Address Form (Expandable) -->
-      <div id="checkoutFormBox" class="mt-4 pt-4 border-t border-slate-200 space-y-3 hidden">
-        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700">Coordonnées de Livraison</h4>
-        <input type="text" id="custName" placeholder="Nom et Prénom *" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
-        <input type="text" id="custPhone" placeholder="Numéro de Téléphone *" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
-        <select id="custNeighborhood" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
-          <option value="Ville Verte">Ville Verte</option>
-          <option value="Bouskoura Centre">Bouskoura Centre</option>
-          <option value="Victoria">Victoria</option>
-          <option value="Ennassr">Ennassr</option>
-          <option value="Oulad Saleh">Oulad Saleh</option>
-          <option value="Bouskoura Forêt">Bouskoura Forêt</option>
-        </select>
-        <textarea id="custAddress" rows="2" placeholder="Adresse exacte de livraison à Bouskoura *" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"></textarea>
-
-        <button onclick="submitDeliveryOrder()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition">
-          Confirmer et Envoyer au Livreur
-        </button>
+        </form>
       </div>
     </div>
   </div>
-
-  <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 mt-auto">
-    <p>BouskouraMarket.com — Vos boutiques & commerces locaux à Bouskoura 🇲🇦</p>
-  </footer>
 
   <script src="/js/main.js"></script>
   <script src="/js/store.js"></script>

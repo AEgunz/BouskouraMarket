@@ -18,11 +18,21 @@ function computeStoreOpenStatus(store) {
   };
 }
 
-// Get approved stores with computed operating hours
+// Get approved stores with computed operating hours & category ID mapping
 exports.getStores = async (req, res) => {
   try {
-    const { type, category_type, neighborhood, q } = req.query;
-    const targetType = category_type || type;
+    const { type, category_type, category, neighborhood, q } = req.query;
+    let targetType = category_type || type;
+
+    if (category) {
+      const catId = parseInt(category);
+      if (catId === 8) targetType = 'food';
+      else if (catId === 9) targetType = 'grocery';
+      else if (catId === 10) targetType = 'pharmacy';
+      else if (catId === 11) targetType = 'books';
+      else if (catId === 12) targetType = 'custom-print';
+      else if (catId === 13) targetType = 'retail';
+    }
 
     let sql = `
       SELECT s.*, u.name as owner_name, u.phone as owner_phone,
