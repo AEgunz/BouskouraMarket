@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Food Category Slider, Clear Seller Online Badges & Store Open Status Handling
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Food Category Slider, Clear Seller Online Badges & Strict Category Store Filtering
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -243,13 +243,14 @@ async function loadListings(queryParams = {}) {
   }
 }
 
-// Load Food Section Hierarchy with Store Open/Closed computed status (Fetches ALL stores)
+// Load Food / Grocery Section with Strict Category Store Filtering
 async function loadStoresAndProducts(type, queryParams) {
   const grid = document.getElementById('listingsGrid');
   const countEl = document.getElementById('listingsCount');
 
   try {
-    const searchParams = new URLSearchParams({ ...queryParams, type: 'all' });
+    const targetType = type === 'groceries' ? 'grocery' : type;
+    const searchParams = new URLSearchParams({ ...queryParams, type: targetType });
     const storesRes = await fetch(`/api/stores?${searchParams.toString()}`);
     const storesData = await storesRes.json();
 
@@ -258,13 +259,15 @@ async function loadStoresAndProducts(type, queryParams) {
 
     if (storesData.success) {
       const stores = storesData.stores;
+      const validStoreIds = stores.map(s => s.id);
       const allProducts = prodsData.success ? prodsData.listings : [];
 
+      // Strictly filter products to match stores of the active tab
       const filteredProducts = allProducts.filter(p => {
-        const storeMatch = stores.find(s => s.id === p.store_id);
-        if (storeMatch) return true;
-        if (type === 'food') return p.category_id === 8;
-        return p.category_id !== 8;
+        if (p.store_id && validStoreIds.includes(p.store_id)) return true;
+        if (targetType === 'food') return p.category_id === 8;
+        if (targetType === 'grocery') return p.category_id === 9;
+        return false;
       });
 
       window.currentFoodProductsCache = filteredProducts;
@@ -272,7 +275,7 @@ async function loadStoresAndProducts(type, queryParams) {
       const isAr = currentLang === 'ar';
 
       if (countEl) {
-        countEl.textContent = `${stores.length} ${type === 'food' ? (isAr ? 'متاجر ومطاعم' : 'commerces') : (isAr ? 'محلات' : 'boutiques')} • ${filteredProducts.length} ${isAr ? 'منتجات ووجبات' : 'plats & produits'}`;
+        countEl.textContent = `${stores.length} ${targetType === 'food' ? (isAr ? 'مطاعم ومحلات الأكل' : 'commerces food') : (isAr ? 'محلات البقالة' : 'boutiques épicerie')} • ${filteredProducts.length} ${isAr ? 'منتجات ووجبات' : 'plats & produits'}`;
       }
 
       let html = '';
@@ -280,7 +283,7 @@ async function loadStoresAndProducts(type, queryParams) {
       let featuredProducts = [];
       let gridProducts = filteredProducts;
 
-      if (type === 'food' && filteredProducts.length > 2) {
+      if (targetType === 'food' && filteredProducts.length > 2) {
         featuredProducts = filteredProducts.slice(0, 3);
         const featuredIds = featuredProducts.map(p => p.id);
         gridProducts = filteredProducts.filter(p => !featuredIds.includes(p.id));
@@ -288,7 +291,7 @@ async function loadStoresAndProducts(type, queryParams) {
       }
 
       // 1. FOOD CATEGORIES QUICK FILTER CHIPS SLIDER BAR WITH ARROW BUTTONS
-      if (type === 'food') {
+      if (targetType === 'food') {
         html += `
           <div class="col-span-full mb-4">
             <div class="relative flex items-center group w-full">
@@ -355,7 +358,7 @@ async function loadStoresAndProducts(type, queryParams) {
       }
 
       // 2. FEATURED FOODS & TOP BRANDS STRIP / CAROUSEL
-      if (type === 'food' && featuredProducts.length > 0) {
+      if (targetType === 'food' && featuredProducts.length > 0) {
         html += `
           <div class="col-span-full mb-6">
             <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
@@ -393,7 +396,7 @@ async function loadStoresAndProducts(type, queryParams) {
           <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-200">
             <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''}">
               <span class="text-xl">🏪</span>
-              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${isAr ? 'جميع متاجر ومطاعم بوسكورة' : 'Commerces & Boutiques à Bouskoura'}</h3>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${targetType === 'food' ? (isAr ? 'مطاعم ومحلات الأكل في بوسكورة' : 'Restos & Snacks à Bouskoura') : (isAr ? 'محلات البقالة والهوانت' : 'Épiceries & Hanout')}</h3>
             </div>
             <span class="text-xs font-semibold text-slate-500">${stores.length} ${isAr ? 'متجر' : 'commerces'}</span>
           </div>
