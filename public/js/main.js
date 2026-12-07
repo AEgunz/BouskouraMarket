@@ -180,23 +180,43 @@ function updateDOMTranslations() {
   }
 }
 
-// Global Auth Check
+// Global Auth Check with Token & Local Storage Persistence
 async function checkAuthStatus() {
+  const token = localStorage.getItem('token');
+  const cachedUser = localStorage.getItem('user');
+
+  if (cachedUser && !currentUser) {
+    try { currentUser = JSON.parse(cachedUser); } catch (e) {}
+  }
+
   updateNavbarUI();
 
+  if (!token && !currentUser) {
+    renderMobileBottomNav();
+    return;
+  }
+
   try {
-    const res = await fetch('/api/auth/me');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/auth/me', { headers, credentials: 'same-origin' });
     const data = await res.json();
     if (data.success) {
       currentUser = data.user;
       localStorage.setItem('user', JSON.stringify(data.user));
       setupSocketNotifications();
       fetchUnreadMessageCount();
-    } else {
+    } else if (res.status === 401 || res.status === 403) {
+      // Only clear user data if server explicitly responds 401/403 Invalid Token
       currentUser = null;
       localStorage.removeItem('user');
+      localStorage.removeItem('token');
     }
-  } catch (err) {}
+  } catch (err) {
+    console.warn('Authentication check failed:', err);
+  }
+
   updateNavbarUI();
   renderMobileBottomNav();
   renderPcFloatingMessagesBtn();
@@ -526,9 +546,13 @@ function createReportModalElement() {
     const fullReason = details ? `${selectedReason} - ${details}` : selectedReason;
 
     try {
+      const token = localStorage.getItem('token');
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const res = await fetch(`/api/listings/${currentReportTarget.listingId || 0}/report`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ reason: fullReason, reported_user_id: currentReportTarget.userId })
       });
       const data = await res.json();
@@ -561,7 +585,11 @@ function setupSocketNotifications() {
 async function fetchUnreadMessageCount() {
   if (!currentUser) return;
   try {
-    const res = await fetch('/api/chat/unread-count');
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/chat/unread-count', { headers });
     const data = await res.json();
     if (data.success && data.unreadCount > 0) {
       updateUnreadMessageBadge(data.unreadCount);
@@ -603,9 +631,17 @@ function incrementUnreadBadge() {
 }
 
 async function handleLogout() {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  const token = localStorage.getItem('token');
+  const headers = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', headers });
+  } catch (e) {}
+
   currentUser = null;
   localStorage.removeItem('user');
+  localStorage.removeItem('token');
   window.location.href = '/login.html';
 }
 
@@ -923,8 +959,13 @@ async function handleDeliveryCheckoutSubmit(e) {
   submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> ${t('loading')}`;
 
   try {
+    const token = localStorage.getItem('token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     const res = await fetch('/api/stores/orders', {
       method: 'POST',
+      headers,
       body: formData
     });
 

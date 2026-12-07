@@ -1,4 +1,4 @@
-// Authentication Handlers
+// Authentication Handlers with Token Persistence & Role-Based Navigation
 
 document.addEventListener('DOMContentLoaded', () => {
   const loginForm = document.getElementById('loginForm');
@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const submitBtn = loginForm.querySelector('button[type="submit"]');
       const originalText = submitBtn.innerHTML;
       submitBtn.disabled = true;
-      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Connexion...`;
 
       try {
         const res = await fetch('/api/auth/login', {
@@ -28,13 +28,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         if (data.success) {
           localStorage.setItem('user', JSON.stringify(data.user));
-          if (data.user.role === 'admin') {
-            window.location.href = '/admin.html';
-          } else if (data.user.role === 'store_owner') {
-            window.location.href = '/dashboard-vendor.html';
-          } else {
-            window.location.href = '/';
-          }
+          if (data.token) localStorage.setItem('token', data.token);
+
+          showAlert('Connexion réussie !', 'success');
+          setTimeout(() => {
+            if (data.user.role === 'admin') {
+              window.location.href = '/admin.html';
+            } else if (data.user.role === 'store_owner') {
+              window.location.href = '/dashboard-vendor.html';
+            } else {
+              window.location.href = '/';
+            }
+          }, 600);
         } else {
           if (errorMsg) {
             errorMsg.textContent = data.message;
@@ -66,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const submitBtn = registerForm.querySelector('button[type="submit"]');
       const originalText = submitBtn.innerHTML;
       submitBtn.disabled = true;
-      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Inscription...`;
 
       try {
         const res = await fetch('/api/auth/register', {
@@ -78,10 +83,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         if (data.success) {
           localStorage.setItem('user', JSON.stringify(data.user));
+          if (data.token) localStorage.setItem('token', data.token);
+
           showAlert('Inscription réussie !', 'success');
           setTimeout(() => {
             window.location.href = '/';
-          }, 1000);
+          }, 800);
         } else {
           if (errorMsg) {
             errorMsg.textContent = data.message;
