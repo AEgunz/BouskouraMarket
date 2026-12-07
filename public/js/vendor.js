@@ -1,4 +1,4 @@
-// Vendor Dashboard JavaScript Logic
+// Vendor Dashboard JavaScript Logic, Store Cover Photo & Operating Hours Manager
 
 let myStore = null;
 window.vendorProductsCache = [];
@@ -33,7 +33,7 @@ async function loadMyStore() {
       myStore = data.store;
 
       document.getElementById('vendorStoreName').textContent = myStore.name;
-      document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura`;
+      document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura • ${myStore.opening_time || '09:00'} - ${myStore.closing_time || '23:00'}`;
       if (myStore.logo) document.getElementById('vendorStoreLogo').src = myStore.logo;
 
       updateOpenStatusUI(myStore.is_open);
@@ -45,7 +45,7 @@ async function loadMyStore() {
       if (allData.success && allData.stores.length > 0) {
         myStore = allData.stores[0];
         document.getElementById('vendorStoreName').textContent = myStore.name;
-        document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura`;
+        document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura • ${myStore.opening_time || '09:00'} - ${myStore.closing_time || '23:00'}`;
         if (myStore.logo) document.getElementById('vendorStoreLogo').src = myStore.logo;
 
         updateOpenStatusUI(myStore.is_open);
@@ -85,6 +85,161 @@ async function toggleStoreOpenStatus() {
   } catch (err) {
     showAlert('Erreur lors du changement de statut boutique.', 'error');
   }
+}
+
+// STORE SETTINGS & COVER PHOTO EDIT MODAL (VENDOR DASHBOARD)
+function openEditStoreSettingsModal() {
+  if (!myStore) {
+    showAlert('Boutique introuvable.', 'error');
+    return;
+  }
+
+  let modal = document.getElementById('editStoreSettingsModal');
+  if (!modal) {
+    modal = createEditStoreSettingsModalElement();
+  }
+
+  document.getElementById('editStoreName').value = myStore.name || '';
+  document.getElementById('editStorePhone').value = myStore.phone || '';
+  document.getElementById('editStoreFee').value = myStore.delivery_fee || 10;
+  document.getElementById('editStoreDesc').value = myStore.description || '';
+  document.getElementById('editStoreNeighborhood').value = myStore.neighborhood || 'Ville Verte';
+  if (document.getElementById('editStoreOpeningTime')) document.getElementById('editStoreOpeningTime').value = myStore.opening_time || '09:00';
+  if (document.getElementById('editStoreClosingTime')) document.getElementById('editStoreClosingTime').value = myStore.closing_time || '23:00';
+  if (document.getElementById('editStoreDays')) document.getElementById('editStoreDays').value = myStore.opening_days || '7j/7';
+
+  modal.classList.remove('hidden');
+}
+
+function closeEditStoreSettingsModal() {
+  const modal = document.getElementById('editStoreSettingsModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function createEditStoreSettingsModalElement() {
+  const modalDiv = document.createElement('div');
+  modalDiv.id = 'editStoreSettingsModal';
+  modalDiv.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden';
+  const isAr = currentLang === 'ar';
+
+  modalDiv.innerHTML = `
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in ${isAr ? 'text-right' : 'text-left'} max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h3 class="font-bold text-slate-900 text-base">${isAr ? 'تحديث معلومات وصورة غلاف المتجر' : 'Modifier les Photos & Infos de la Boutique'}</h3>
+        <button onclick="closeEditStoreSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="editStoreSettingsForm" enctype="multipart/form-data" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'اسم المتجر *' : 'Nom de la Boutique *'}</label>
+          <input type="text" id="editStoreName" name="name" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'الهاتف *' : 'Téléphone *'}</label>
+            <input type="text" id="editStorePhone" name="phone" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'مصاريف التوصيل' : 'Frais de livraison (DH)'}</label>
+            <input type="number" id="editStoreFee" name="delivery_fee" step="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">⏰ ${isAr ? 'وقت الافتتاح' : 'Heure d\'Ouverture'}</label>
+            <input type="time" id="editStoreOpeningTime" name="opening_time" value="09:00" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-emerald-600">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">🌙 ${isAr ? 'وقت الإغلاق' : 'Heure de Fermeture'}</label>
+            <input type="time" id="editStoreClosingTime" name="closing_time" value="23:00" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-red-600">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">📅 ${isAr ? 'أيام العمل' : 'Jours d\'ouverture'}</label>
+          <select id="editStoreDays" name="opening_days" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+            <option value="7j/7">Tous les jours (7j/7)</option>
+            <option value="Lun - Sam">Lundi au Samedi (6j/7)</option>
+            <option value="Lun - Ven">Lundi au Vendredi</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'الحي *' : 'Quartier *'}</label>
+          <select id="editStoreNeighborhood" name="neighborhood" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+            <option value="Ville Verte">Ville Verte</option>
+            <option value="Bouskoura Centre">Bouskoura Centre</option>
+            <option value="Victoria">Victoria</option>
+            <option value="Ennassr">Ennassr</option>
+            <option value="Oulad Saleh">Oulad Saleh</option>
+            <option value="Bouskoura Forêt">Bouskoura Forêt</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'وصف المتجر' : 'Description'}</label>
+          <textarea id="editStoreDesc" name="description" rows="2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"></textarea>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">🖼️ ${isAr ? 'تغيير صورة الغلاف (Banner Header Photo)' : 'Image de Couverture de la Boutique (Banner Header)'}</label>
+            <input type="file" name="cover_image" accept="image/*" class="w-full text-xs text-slate-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">📷 ${isAr ? 'تغيير شعار المتجر (Logo)' : 'Changer le Logo de la Boutique'}</label>
+            <input type="file" name="logo" accept="image/*" class="w-full text-xs text-slate-500">
+          </div>
+        </div>
+
+        <div class="flex space-x-2 pt-4">
+          <button type="button" onclick="closeEditStoreSettingsModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
+            ${isAr ? 'إلغاء' : 'Annuler'}
+          </button>
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition">
+            ${isAr ? 'حفظ التغييرات' : 'Enregistrer'}
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modalDiv);
+
+  document.getElementById('editStoreSettingsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!myStore) return;
+
+    const formData = new FormData(e.target);
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Enregistrement...`;
+
+    try {
+      const res = await fetch(`/api/stores/${myStore.id}/settings`, {
+        method: 'PUT',
+        body: formData
+      });
+      const data = await res.json();
+      if (data.success) {
+        showAlert(isAr ? 'تم تحديث معلومات وصورة الغلاف بنجاح!' : 'Photos et infos de la boutique mises à jour !', 'success');
+        closeEditStoreSettingsModal();
+        await loadMyStore();
+      } else {
+        showAlert(data.message, 'error');
+      }
+    } catch (err) {
+      showAlert('Erreur lors de la mise à jour.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalText;
+    }
+  });
+
+  return modalDiv;
 }
 
 // DYNAMIC EXTRAS BUILDER
