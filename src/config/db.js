@@ -269,57 +269,68 @@ async function initDatabase() {
 
     await seedAdminUser(null, true);
 
-    // Seed Vendors & Stores across ALL Categories
-    const storeOwnersSeed = [
-      [2, 'Chef Youssef', '0611223344', 'Ville Verte'],
-      [3, 'Moul Hanout El Baraka', '0655667788', 'Bouskoura Centre'],
-      [4, 'Para Health Victoria', '0644332211', 'Victoria'],
-      [5, 'PrintExpress Ennassr', '0677889900', 'Ennassr']
-    ];
+    // Seed Vendors & Stores ONLY if stores table is completely empty!
+    const [existingStores] = await runSqliteQuery(`SELECT COUNT(*) as count FROM stores`);
+    const storeCount = existingStores && existingStores[0] ? existingStores[0].count : 0;
 
-    const defaultPassHash = await bcrypt.hash('admin123', 10);
-    for (const owner of storeOwnersSeed) {
-      await runSqliteQuery(
-        `INSERT OR IGNORE INTO users (id, name, phone, neighborhood, password, role, status) VALUES (?, ?, ?, ?, ?, 'store_owner', 'active')`,
-        [owner[0], owner[1], owner[2], owner[3], defaultPassHash]
-      );
+    if (storeCount === 0) {
+      const storeOwnersSeed = [
+        [2, 'Chef Youssef', '0611223344', 'Ville Verte'],
+        [3, 'Moul Hanout El Baraka', '0655667788', 'Bouskoura Centre'],
+        [4, 'Para Health Victoria', '0644332211', 'Victoria'],
+        [5, 'PrintExpress Ennassr', '0677889900', 'Ennassr']
+      ];
+
+      const defaultPassHash = await bcrypt.hash('admin123', 10);
+      for (const owner of storeOwnersSeed) {
+        await runSqliteQuery(
+          `INSERT OR IGNORE INTO users (id, name, phone, neighborhood, password, role, status) VALUES (?, ?, ?, ?, ?, 'store_owner', 'active')`,
+          [owner[0], owner[1], owner[2], owner[3], defaultPassHash]
+        );
+      }
+
+      const storesSeed = [
+        [1, 2, 'Snack & Grill Ville Verte', 'food', 'food', 'Ville Verte', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200', 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200', 'Spécialiste des Tacos XL, Pizzas au feu de bois et Burgers artisanaux à Ville Verte.', '0611223344', 12.00, '09:00', '23:30', '7j/7', 1, 'approved', 1],
+        [2, 3, 'Hanout El Baraka Bouskoura', 'grocery', 'grocery', 'Bouskoura Centre', 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=200', 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200', 'Épicerie générale, fruits & légumes frais de région, produits laitiers et livraison express.', '0655667788', 8.00, '08:00', '22:00', '7j/7', 1, 'approved', 1],
+        [3, 4, 'Parapharmacie Victoria', 'pharmacy', 'pharmacy', 'Victoria', 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200', 'https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?w=1200', 'Produits cosmétiques, soins bébé, compléments alimentaires et parapharmacie.', '0644332211', 10.00, '09:00', '21:00', 'Lun - Sam', 1, 'approved', 1],
+        [4, 5, 'PrintExpress Custom & Design', 'custom-print', 'custom-print', 'Ennassr', 'https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?w=200', 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1200', 'Impression personnalisée T-shirts, Mugs, Banderoles, Cartes de visite et Cartables.', '0677889900', 15.00, '09:00', '19:00', 'Lun - Sam', 1, 'approved', 1]
+      ];
+
+      for (const st of storesSeed) {
+        await runSqliteQuery(
+          `INSERT INTO stores (id, owner_id, name, type, category_type, neighborhood, logo, banner, description, phone, delivery_fee, opening_time, closing_time, opening_days, is_open, status, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          st
+        );
+      }
     }
 
-    const storesSeed = [
-      [1, 2, 'Snack & Grill Ville Verte', 'food', 'food', 'Ville Verte', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200', 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200', 'Spécialiste des Tacos XL, Pizzas au feu de bois et Burgers artisanaux à Ville Verte.', '0611223344', 12.00, '09:00', '23:30', '7j/7', 1, 'approved', 1],
-      [2, 3, 'Hanout El Baraka Bouskoura', 'grocery', 'grocery', 'Bouskoura Centre', 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=200', 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200', 'Épicerie générale, fruits & légumes frais de région, produits laitiers et livraison express.', '0655667788', 8.00, '08:00', '22:00', '7j/7', 1, 'approved', 1],
-      [3, 4, 'Parapharmacie Victoria', 'pharmacy', 'pharmacy', 'Victoria', 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200', 'https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?w=1200', 'Produits cosmétiques, soins bébé, compléments alimentaires et parapharmacie.', '0644332211', 10.00, '09:00', '21:00', 'Lun - Sam', 1, 'approved', 1],
-      [4, 5, 'PrintExpress Custom & Design', 'custom-print', 'custom-print', 'Ennassr', 'https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?w=200', 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1200', 'Impression personnalisée T-shirts, Mugs, Banderoles, Cartes de visite et Cartables.', '0677889900', 15.00, '09:00', '19:00', 'Lun - Sam', 1, 'approved', 1]
-    ];
+    // Seed Listings ONLY if listings table is completely empty!
+    const [existingListings] = await runSqliteQuery(`SELECT COUNT(*) as count FROM listings`);
+    const listingCount = existingListings && existingListings[0] ? existingListings[0].count : 0;
 
-    for (const st of storesSeed) {
-      await runSqliteQuery(
-        `INSERT OR IGNORE INTO stores (id, owner_id, name, type, category_type, neighborhood, logo, banner, description, phone, delivery_fee, opening_time, closing_time, opening_days, is_open, status, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        st
-      );
+    if (listingCount === 0) {
+      const storeItemsSeed = [
+        [1, 1, null, 'classified', 'PC Portable Lenovo Core i7 16Go RAM', 'Très bon état, idéal pour travail et études.', 3200.00, 3800.00, 'Occasion', 1, 'Ville Verte', '["https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=600"]', null, 'approved'],
+        [2, 1, null, 'classified', 'Salon Marocain complet 3 Tsedras', 'Tsedras avec matelas de qualité et tissu brodé beige et or.', 4500.00, 5200.00, 'Occasion', 3, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600"]', null, 'approved'],
+        [101, 2, 1, 'store_product', 'Tacos Poulet Double Fromage XL', 'Tacos garni de poulet mariné, frites et sauce gruyère maison.', 45.00, 55.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600"]', '[{"name":"Sauce Algérienne","price":0},{"name":"Sauce Samouraï","price":0},{"name":"Extra Fromage Gruyère","price":5},{"name":"Supplément Oignons","price":3}]', 'approved'],
+        [102, 2, 1, 'store_product', 'Pizza Royale Feu de Bois', 'Sauce tomate fraiche, mozzarella, viande hachée, champignons et olives.', 65.00, 80.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600"]', '[{"name":"Taille XL (+15 MAD)","price":15},{"name":"Extra Mozzarella","price":7},{"name":"Champignons Frais","price":5}]', 'approved'],
+        [103, 3, 2, 'store_product', 'Pack Lait & Fromage Beldi', 'Pack petit-déjeuner: 2L de lait frais + 250g fromage beldi.', 35.00, 42.00, 'Produits Laitiers', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1528751014936-863e6e7a319c?w=600"]', null, 'approved'],
+        [106, 3, 2, 'store_product', 'Huile d\'Olive Beldi Vierge 1 Litre', 'Huile d\'olive pure de première pression à froid, terroir marocain.', 75.00, 90.00, 'Épicerie Salée', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=600"]', null, 'approved'],
+        [107, 3, 2, 'store_product', 'Pack Eau Minérale Sidi Ali 6x1.5L', 'Pack de 6 bouteilles d\'eau minérale naturelle Sidi Ali.', 32.00, 38.00, 'Boissons & Eaux', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=600"]', null, 'approved'],
+        [108, 3, 2, 'store_product', 'Couscous Dari Fin 1kg', 'Semoule de couscous fin de qualité supérieure.', 14.00, 18.00, 'Épicerie Salée', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1586201375761-83865001e31c?w=600"]', null, 'approved'],
+        [104, 4, 3, 'store_product', 'Crème Hydratante Apaisante 50ml', 'Soin peaux sensibles à l\'eau thermale.', 120.00, 150.00, 'Soins & Cosmétiques', 10, 'Victoria', '["https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600"]', null, 'approved'],
+        [105, 5, 4, 'store_product', 'T-Shirt Personnalisé avec Votre Logo/Photo', 'Impression HD couleur haute résistance sur coton 100%. Envoyez votre image au panier !', 85.00, 110.00, 'Textile & Mode', 12, 'Ennassr', '["https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600"]', '[{"name":"Taille M","price":0},{"name":"Taille L","price":0},{"name":"Taille XL (+10 MAD)","price":10},{"name":"Impression Recto-Verso (+20 MAD)","price":20}]', 'approved']
+      ];
+
+      for (const item of storeItemsSeed) {
+        await runSqliteQuery(
+          `INSERT INTO listings (id, user_id, store_id, listing_type, title, description, price, original_price, condition_type, category_id, neighborhood, images, options, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          item
+        );
+      }
     }
 
-    const storeItemsSeed = [
-      [1, 1, null, 'classified', 'PC Portable Lenovo Core i7 16Go RAM', 'Très bon état, idéal pour travail et études.', 3200.00, 3800.00, 'Occasion', 1, 'Ville Verte', '["https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=600"]', null, 'approved'],
-      [2, 1, null, 'classified', 'Salon Marocain complet 3 Tsedras', 'Tsedras avec matelas de qualité et tissu brodé beige et or.', 4500.00, 5200.00, 'Occasion', 3, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600"]', null, 'approved'],
-      [101, 2, 1, 'store_product', 'Tacos Poulet Double Fromage XL', 'Tacos garni de poulet mariné, frites et sauce gruyère maison.', 45.00, 55.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600"]', '[{"name":"Sauce Algérienne","price":0},{"name":"Sauce Samouraï","price":0},{"name":"Extra Fromage Gruyère","price":5},{"name":"Supplément Oignons","price":3}]', 'approved'],
-      [102, 2, 1, 'store_product', 'Pizza Royale Feu de Bois', 'Sauce tomate fraiche, mozzarella, viande hachée, champignons et olives.', 65.00, 80.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600"]', '[{"name":"Taille XL (+15 MAD)","price":15},{"name":"Extra Mozzarella","price":7},{"name":"Champignons Frais","price":5}]', 'approved'],
-      [103, 3, 2, 'store_product', 'Pack Lait & Fromage Beldi', 'Pack petit-déjeuner: 2L de lait frais + 250g fromage beldi.', 35.00, 42.00, 'Produits Laitiers', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1528751014936-863e6e7a319c?w=600"]', null, 'approved'],
-      [106, 3, 2, 'store_product', 'Huile d\'Olive Beldi Vierge 1 Litre', 'Huile d\'olive pure de première pression à froid, terroir marocain.', 75.00, 90.00, 'Épicerie Salée', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=600"]', null, 'approved'],
-      [107, 3, 2, 'store_product', 'Pack Eau Minérale Sidi Ali 6x1.5L', 'Pack de 6 bouteilles d\'eau minérale naturelle Sidi Ali.', 32.00, 38.00, 'Boissons & Eaux', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=600"]', null, 'approved'],
-      [108, 3, 2, 'store_product', 'Couscous Dari Fin 1kg', 'Semoule de couscous fin de qualité supérieure.', 14.00, 18.00, 'Épicerie Salée', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1586201375761-83865001e31c?w=600"]', null, 'approved'],
-      [104, 4, 3, 'store_product', 'Crème Hydratante Apaisante 50ml', 'Soin peaux sensibles à l\'eau thermale.', 120.00, 150.00, 'Soins & Cosmétiques', 10, 'Victoria', '["https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600"]', null, 'approved'],
-      [105, 5, 4, 'store_product', 'T-Shirt Personnalisé avec Votre Logo/Photo', 'Impression HD couleur haute résistance sur coton 100%. Envoyez votre image au panier !', 85.00, 110.00, 'Textile & Mode', 12, 'Ennassr', '["https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600"]', '[{"name":"Taille M","price":0},{"name":"Taille L","price":0},{"name":"Taille XL (+10 MAD)","price":10},{"name":"Impression Recto-Verso (+20 MAD)","price":20}]', 'approved']
-    ];
-
-    for (const item of storeItemsSeed) {
-      await runSqliteQuery(
-        `INSERT OR IGNORE INTO listings (id, user_id, store_id, listing_type, title, description, price, original_price, condition_type, category_id, neighborhood, images, options, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        item
-      );
-    }
-
-    console.log('[DB] SQLite Database with Operating Hours, Cover photos & Store Open Fixes ready.');
+    console.log('[DB] SQLite Database ready with persistent user deletions.');
   }
 }
 
