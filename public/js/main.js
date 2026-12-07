@@ -1,4 +1,4 @@
-// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav & Responsive Filter Toggle
+// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav & Store Closed Guard
 
 const translations = {
   fr: {
@@ -271,7 +271,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// TOGGLE MOBILE SEARCH & FILTER BOX (Keeps mobile view 100% clean by default)
+// TOGGLE MOBILE SEARCH & FILTER BOX
 function toggleMobileSearchFilters() {
   const container = document.getElementById('mobileSearchFilterContainer');
   const foodPills = document.getElementById('foodCatPillsContainer');
@@ -858,10 +858,12 @@ function renderCartDrawer() {
   const subtotalEl = document.getElementById('cartSubtotal');
   const deliveryEl = document.getElementById('cartDeliveryFee');
   const totalEl = document.getElementById('cartTotal');
+  const checkoutBtn = document.querySelector('#cartDrawerModal button[onclick="toggleCheckoutForm()"]');
 
   if (!container) return;
 
   const curr = getCurrencySymbol();
+  const isAr = currentLang === 'ar';
 
   if (cart.items.length === 0) {
     container.innerHTML = `<p class="text-center py-8 text-slate-400 text-sm">${t('empty_cart')}</p>`;
@@ -872,15 +874,27 @@ function renderCartDrawer() {
     return;
   }
 
+  // Check if store is open (supports computed_is_open and is_open)
+  const isStoreOpen = cart.store ? (cart.store.computed_is_open === 1 || cart.store.computed_is_open === undefined) && cart.store.is_open !== 0 : true;
+
   if (storeNameEl) storeNameEl.textContent = cart.store ? cart.store.name : '';
 
   const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const deliveryFee = cart.store ? parseFloat(cart.store.delivery_fee || 10) : 10;
   const total = subtotal + deliveryFee;
 
-  container.innerHTML = cart.items.map(item => `
+  let closedWarningHtml = '';
+  if (!isStoreOpen) {
+    closedWarningHtml = `
+      <div class="bg-red-50 border border-red-200 text-red-800 p-3 rounded-xl text-xs font-bold text-center mb-3">
+        🔴 ${isAr ? 'عذراً، هذا المتجر مغلق حالياً ولا يستقبل طلبات التوصيل' : 'Ce commerce est actuellement FERMÉ. Impossible de commander.'}
+      </div>
+    `;
+  }
+
+  container.innerHTML = closedWarningHtml + cart.items.map(item => `
     <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
-      <div class="flex items-center space-x-3 ${currentLang === 'ar' ? 'space-x-reverse' : ''}">
+      <div class="flex items-center space-x-3 ${isAr ? 'space-x-reverse' : ''}">
         <img src="${item.image}" class="w-12 h-12 rounded-lg object-cover">
         <div>
           <h4 class="font-bold text-xs text-slate-800 line-clamp-1">${item.title}</h4>
@@ -898,6 +912,18 @@ function renderCartDrawer() {
   if (subtotalEl) subtotalEl.textContent = `${subtotal.toLocaleString()} ${curr}`;
   if (deliveryEl) deliveryEl.textContent = `${deliveryFee.toLocaleString()} ${curr}`;
   if (totalEl) totalEl.textContent = `${total.toLocaleString()} ${curr}`;
+
+  if (checkoutBtn) {
+    if (!isStoreOpen) {
+      checkoutBtn.disabled = true;
+      checkoutBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      checkoutBtn.classList.remove('hover:bg-emerald-700');
+    } else {
+      checkoutBtn.disabled = false;
+      checkoutBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      checkoutBtn.classList.add('hover:bg-emerald-700');
+    }
+  }
 }
 
 function toggleCheckoutForm() {
@@ -905,6 +931,14 @@ function toggleCheckoutForm() {
     showAlert('Votre panier est vide.', 'error');
     return;
   }
+
+  const isStoreOpen = (cart.store.computed_is_open === 1 || cart.store.computed_is_open === undefined) && cart.store.is_open !== 0;
+  if (!isStoreOpen) {
+    const isAr = currentLang === 'ar';
+    showAlert(isAr ? 'عذراً، هذا المتجر مغلق حالياً ولا يستقبل طلبات التوصيل!' : 'Désolé, ce commerce est actuellement fermé et n\'accepte pas de commande.', 'error');
+    return;
+  }
+
   const formBox = document.getElementById('checkoutFormBox');
   if (formBox) {
     formBox.classList.toggle('hidden');
@@ -923,6 +957,14 @@ function toggleCheckoutForm() {
 async function submitDeliveryOrder() {
   if (cart.items.length === 0 || !cart.store) {
     showAlert('Votre panier est vide.', 'error');
+    return;
+  }
+
+  // Prevent ordering if store is closed
+  const isStoreOpen = (cart.store.computed_is_open === 1 || cart.store.computed_is_open === undefined) && cart.store.is_open !== 0;
+  if (!isStoreOpen) {
+    const isAr = currentLang === 'ar';
+    showAlert(isAr ? 'عذراً، هذا المتجر مغلق حالياً ولا يستقبل طلبات التوصيل!' : 'Désolé, ce commerce est actuellement fermé et n\'accepte pas de commande.', 'error');
     return;
   }
 

@@ -324,7 +324,7 @@ exports.addStoreProduct = async (req, res) => {
   }
 };
 
-// Place Local Delivery Order for Store
+// Place Local Delivery Order for Store (PREVENTS ORDERING IF STORE IS CLOSED!)
 exports.placeStoreOrder = async (req, res) => {
   try {
     const { store_id, customer_name, customer_phone, delivery_address, neighborhood, notes, items, subtotal, delivery_fee, total_price, attachment_url } = req.body;
@@ -332,6 +332,22 @@ exports.placeStoreOrder = async (req, res) => {
 
     if (!store_id || !customer_name || !customer_phone || !delivery_address || !neighborhood || !items || items.length === 0) {
       return res.status(400).json({ success: false, message: 'Informations de livraison incomplètes.' });
+    }
+
+    // Verify if store exists and is OPEN
+    const [stores] = await db.query('SELECT * FROM stores WHERE id = ?', [store_id]);
+    if (stores.length === 0) {
+      return res.status(404).json({ success: false, message: 'Boutique introuvable.' });
+    }
+
+    const store = stores[0];
+    const scheduleInfo = computeStoreOpenStatus(store);
+
+    if (scheduleInfo.computed_is_open === 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Désolé, ${store.name} est actuellement FERMÉ et n'accepte pas de commande de livraison pour le moment. (${scheduleInfo.status_text_fr})`
+      });
     }
 
     const [result] = await db.query(
