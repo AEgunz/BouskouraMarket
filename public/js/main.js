@@ -777,6 +777,8 @@ function renderCartDrawerContent() {
   const storeNameEl = document.getElementById('cartStoreName');
   const storeFeeEl = document.getElementById('cartStoreDeliveryFee');
   const checkoutBox = document.getElementById('checkoutFormContainer');
+  const prescriptionBox = document.getElementById('prescriptionUploadBox');
+  const checkoutForm = document.getElementById('deliveryCheckoutForm');
 
   if (!container) return;
 
@@ -786,6 +788,7 @@ function renderCartDrawerContent() {
   if (!cart.store || cart.items.length === 0) {
     if (storeHeader) storeHeader.classList.add('hidden');
     if (checkoutBox) checkoutBox.classList.add('hidden');
+    if (prescriptionBox) prescriptionBox.classList.add('hidden');
     container.innerHTML = `<p class="text-center py-10 text-slate-400 text-xs font-semibold">${t('empty_cart')}</p>`;
     return;
   }
@@ -794,6 +797,29 @@ function renderCartDrawerContent() {
     storeNameEl.textContent = cart.store.name;
     storeFeeEl.textContent = `${t('delivery_fee')}: ${parseFloat(cart.store.delivery_fee).toFixed(0)} ${curr}`;
     storeHeader.classList.remove('hidden');
+  }
+
+  // Show prescription upload box ONLY for pharmacy stores
+  if (prescriptionBox) {
+    const isPharmacyStore = cart.store && (cart.store.category_type === 'pharmacy' || cart.store.type === 'pharmacy');
+    if (isPharmacyStore) {
+      prescriptionBox.classList.remove('hidden');
+    } else {
+      prescriptionBox.classList.add('hidden');
+    }
+  }
+
+  // Pre-fill checkout form inputs with logged-in user details automatically!
+  if (checkoutForm && currentUser) {
+    if (checkoutForm.elements['customer_name']) {
+      checkoutForm.elements['customer_name'].value = currentUser.name || '';
+    }
+    if (checkoutForm.elements['customer_phone']) {
+      checkoutForm.elements['customer_phone'].value = currentUser.phone || '';
+    }
+    if (checkoutForm.elements['neighborhood'] && currentUser.neighborhood) {
+      checkoutForm.elements['neighborhood'].value = currentUser.neighborhood;
+    }
   }
 
   container.innerHTML = cart.items.map((item, idx) => `

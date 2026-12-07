@@ -1,12 +1,9 @@
-// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices & Settings
+// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices, Modal Window Builders & Settings
 
 let currentStore = null;
 window.currentStoreProducts = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const container = document.getElementById('storeViewContainer');
-  if (!container) return;
-
   const urlParams = new URLSearchParams(window.location.search);
   const action = urlParams.get('action');
   const storeId = urlParams.get('id');
@@ -39,6 +36,8 @@ function addStoreProductToCart(productId) {
 // Render Store Creation Application Form
 function renderCreateStoreForm() {
   const container = document.getElementById('storeViewContainer');
+  if (!container) return;
+
   container.innerHTML = `
     <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-6 sm:p-8">
       <div class="mb-6 pb-4 border-b border-slate-100 flex items-center justify-between">
@@ -147,6 +146,7 @@ async function handleCreateStoreSubmit(e) {
 // Load Store Profile with Real-time Open/Closed Status Evaluation
 async function loadStoreProfile(storeId) {
   const container = document.getElementById('storeViewContainer');
+  if (!container) return;
 
   try {
     const res = await fetch(`/api/stores/${storeId}`);
@@ -333,6 +333,274 @@ async function loadStoreProfile(storeId) {
   } catch (err) {
     console.error('Error loading store profile:', err);
   }
+}
+
+// ADD PRODUCT MODAL WINDOW BUILDER & HANDLERS FOR STORE FRONT
+function openAddProductModal() {
+  if (!currentStore) return;
+
+  let modal = document.getElementById('addProductModal');
+  if (!modal) {
+    modal = createAddProductModalElement();
+  }
+
+  const container = document.getElementById('optionsListContainer');
+  const storeCatType = (currentStore ? (currentStore.category_type || currentStore.type) : 'food').toLowerCase();
+  const optionsSectionBox = document.getElementById('vendorAddOptionsSection');
+
+  populateStoreModalCategoryDropdown('vendorAddCategorySelect', storeCatType);
+
+  if (optionsSectionBox) {
+    if (storeCatType === 'food') {
+      optionsSectionBox.classList.remove('hidden');
+    } else {
+      optionsSectionBox.classList.add('hidden');
+    }
+  }
+
+  if (container) container.innerHTML = '';
+
+  const promoToggle = document.getElementById('addPromoToggle');
+  const promoBox = document.getElementById('addPromoFieldBox');
+  const origInput = document.getElementById('addOriginalPrice');
+  if (promoToggle) promoToggle.checked = false;
+  if (promoBox) promoBox.classList.add('hidden');
+  if (origInput) origInput.value = '';
+  calculateAddModalDiscount();
+
+  modal.classList.remove('hidden');
+}
+
+function closeAddProductModal() {
+  const modal = document.getElementById('addProductModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function toggleAddPromoField() {
+  const toggle = document.getElementById('addPromoToggle');
+  const box = document.getElementById('addPromoFieldBox');
+  if (toggle && box) {
+    if (toggle.checked) {
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+      const origInput = document.getElementById('addOriginalPrice');
+      if (origInput) origInput.value = '';
+    }
+  }
+  calculateAddModalDiscount();
+}
+
+function calculateAddModalDiscount() {
+  const priceInput = document.getElementById('addProdPrice');
+  const origInput = document.getElementById('addOriginalPrice');
+  const badgePreview = document.getElementById('addDiscountBadgePreview');
+
+  if (!priceInput || !origInput || !badgePreview) return;
+
+  const price = parseFloat(priceInput.value || 0);
+  const orig = parseFloat(origInput.value || 0);
+
+  if (orig > price && price > 0) {
+    const discount = Math.round(((orig - price) / orig) * 100);
+    badgePreview.textContent = `🏷️ -${discount}% OFF`;
+    badgePreview.classList.remove('hidden');
+  } else {
+    badgePreview.classList.add('hidden');
+  }
+}
+
+function addOptionRow() {
+  const container = document.getElementById('optionsListContainer');
+  if (!container) return;
+
+  const isAr = currentLang === 'ar';
+  const rowDiv = document.createElement('div');
+  rowDiv.className = 'p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 fade-in';
+  rowDiv.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <input type="text" name="option_names" required placeholder="${isAr ? 'اسم الإضافة (مثل: جبن، صلصة...)' : 'Nom de l\'option / supplément *'}" class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium">
+      <input type="number" step="0.5" name="option_prices" value="0" placeholder="Prix (+MAD)" class="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-emerald-600">
+      <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700 text-sm font-bold px-1">&times;</button>
+    </div>
+  `;
+  container.appendChild(rowDiv);
+}
+
+function createAddProductModalElement() {
+  const modalDiv = document.createElement('div');
+  modalDiv.id = 'addProductModal';
+  modalDiv.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden';
+  const isAr = currentLang === 'ar';
+
+  modalDiv.innerHTML = `
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 fade-in ${isAr ? 'text-right' : 'text-left'} max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''}">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-plus-circle"></i>
+          </div>
+          <h3 class="font-bold text-slate-900 text-base">${isAr ? 'إضافة منتج جديد للمتجر' : 'Ajouter un Produit au Catalogue'}</h3>
+        </div>
+        <button onclick="closeAddProductModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="vendorAddProductForm" enctype="multipart/form-data" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'اسم المنتج أو الوجبة *' : 'Nom du produit / plat *'}</label>
+          <input type="text" name="title" required placeholder="ex: Nom du produit..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+        </div>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'القسم / الفئة *' : 'Rayon / Catégorie *'}</label>
+              <select id="vendorAddCategorySelect" name="condition_type" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800">
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-emerald-700 uppercase tracking-wider mb-1">${isAr ? 'سعر البيع (MAD) *' : 'Prix de Vente (MAD) *'}</label>
+              <input type="number" step="0.5" id="addProdPrice" name="price" required placeholder="ex: 45" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-emerald-600" oninput="calculateAddModalDiscount()">
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <label class="inline-flex items-center space-x-2 cursor-pointer bg-red-50 hover:bg-red-100/80 px-3.5 py-2 rounded-xl border border-red-200/80 transition">
+              <input type="checkbox" id="addPromoToggle" onchange="toggleAddPromoField()" class="w-4 h-4 text-red-600 rounded focus:ring-red-500">
+              <span class="text-xs font-bold text-red-700"><i class="fa-solid fa-tag me-1"></i> ${isAr ? 'تقديم تخفيض / عرض خاص 🏷️' : 'Ajouter une Promotion / Offre Réduction 🏷️'}</span>
+            </label>
+          </div>
+
+          <div id="addPromoFieldBox" class="hidden p-3 bg-red-50/50 border border-red-200 rounded-xl fade-in">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex-1">
+                <label class="block text-xs font-bold text-red-700 uppercase tracking-wider mb-1">${isAr ? 'السعر الأصلي قبل التخفيض (MAD)' : 'Prix Ancien / Avant Promo (MAD)'}</label>
+                <input type="number" step="0.5" id="addOriginalPrice" name="original_price" placeholder="ex: 60" class="w-full px-3.5 py-2 bg-white border border-red-200 rounded-xl text-xs font-bold text-red-600" oninput="calculateAddModalDiscount()">
+              </div>
+              <div id="addDiscountBadgePreview" class="hidden shrink-0 bg-red-600 text-white font-black text-xs px-3 py-1.5 rounded-full shadow">
+                -0% OFF
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'صور المنتج' : 'Photos du produit'}</label>
+          <input type="file" name="images" multiple accept="image/*" class="w-full text-xs text-slate-500 cursor-pointer pt-1">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'الوصف *' : 'Description *'}</label>
+          <textarea name="description" rows="2" required placeholder="Détails, poids, ingrédients..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"></textarea>
+        </div>
+
+        <div id="vendorAddOptionsSection" class="border-t border-slate-200 pt-4 mt-2 hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">${isAr ? 'الإضافات والصلصات' : 'Suppléments, Sauces & Options'}</h4>
+            </div>
+            <button type="button" onclick="addOptionRow()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center">
+              <i class="fa-solid fa-plus me-1 text-amber-600"></i> + ${isAr ? 'إضافة' : 'Ajouter'}
+            </button>
+          </div>
+
+          <div id="optionsListContainer" class="space-y-3"></div>
+        </div>
+
+        <div class="flex space-x-2 pt-4">
+          <button type="button" onclick="closeAddProductModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
+            ${isAr ? 'إلغاء' : 'Annuler'}
+          </button>
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition flex items-center justify-center">
+            <i class="fa-solid fa-plus me-1"></i> ${isAr ? 'إضافة للمتجر' : 'Ajouter au Catalogue'}
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modalDiv);
+
+  document.getElementById('vendorAddProductForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentStore) return;
+
+    const formData = new FormData(e.target);
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
+
+    try {
+      const res = await fetch(`/api/stores/${currentStore.id}/products`, {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      if (data.success) {
+        showAlert(isAr ? 'تمت إضافة المنتج بنجاح!' : 'Produit ajouté au catalogue avec succès !', 'success');
+        closeAddProductModal();
+        loadStoreProfile(currentStore.id);
+      } else {
+        showAlert(data.message, 'error');
+      }
+    } catch (err) {
+      showAlert('Erreur lors de l\'ajout du produit.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalText;
+    }
+  });
+
+  return modalDiv;
+}
+
+function populateStoreModalCategoryDropdown(selectId, storeCatType) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+
+  let options = [];
+
+  if (storeCatType === 'grocery') {
+    options = [
+      '🥛 Produits Laitiers & Œufs',
+      '🍎 Fruits & Légumes Frais',
+      '🍞 Pain & Boulangerie',
+      '🌾 Épicerie Salée',
+      '🍫 Épicerie Sucrée',
+      '🥤 Boissons & Eaux',
+      '🥩 Boucherie & Charcuterie',
+      '🧹 Hygiène & Entretien',
+      '📦 Rayon Divers'
+    ];
+  } else if (storeCatType === 'pharmacy') {
+    options = [
+      '🧴 Soins & Cosmétiques',
+      '👶 Bébé & Maternité',
+      '💊 Compléments Alimentaires',
+      '🩹 Premiers Secours',
+      '🧼 Hygiène & Dentaire'
+    ];
+  } else {
+    options = [
+      '🍕 Pizzas',
+      '🍔 Burgers',
+      '🌮 Tacos',
+      '🥪 Sandwiches',
+      '🥖 Paninis',
+      '🥩 Grillades',
+      '🍲 Plats Marocains',
+      '🍣 Sushis',
+      '🥞 Crêpes',
+      '🧇 Gaufres',
+      '🍳 Petit Déjeuner',
+      '🥤 Boissons',
+      '🍰 Desserts'
+    ];
+  }
+
+  select.innerHTML = options.map(opt => `<option value="${opt}">${opt}</option>`).join('');
 }
 
 // STORE SETTINGS & COVER PHOTO EDIT MODAL
