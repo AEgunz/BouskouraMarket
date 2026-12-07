@@ -1,8 +1,9 @@
 const jwt = require('jsonwebtoken');
+const db = require('../config/db');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'bouskoura_super_secret_jwt_key_2025';
 
-function authenticateToken(req, res, next) {
+async function authenticateToken(req, res, next) {
   let token = null;
 
   if (req.cookies && req.cookies.token) {
@@ -17,14 +18,20 @@ function authenticateToken(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = decoded;
+    const [users] = await db.query('SELECT id, name, phone, neighborhood, role, status FROM users WHERE id = ?', [decoded.id]);
+
+    if (users.length === 0 || users[0].status === 'banned') {
+      return res.status(403).json({ success: false, message: 'Compte suspendu ou invalide.' });
+    }
+
+    req.user = users[0];
     next();
   } catch (err) {
     return res.status(403).json({ success: false, message: 'Jeton invalide ou expiré.' });
   }
 }
 
-function optionalAuth(req, res, next) {
+async function optionalAuth(req, res, next) {
   let token = null;
 
   if (req.cookies && req.cookies.token) {
@@ -36,7 +43,10 @@ function optionalAuth(req, res, next) {
   if (token) {
     try {
       const decoded = jwt.verify(token, JWT_SECRET);
-      req.user = decoded;
+      const [users] = await db.query('SELECT id, name, phone, neighborhood, role, status FROM users WHERE id = ?', [decoded.id]);
+      if (users.length > 0 && users[0].status !== 'banned') {
+        req.user = users[0];
+      }
     } catch (err) {
       req.user = null;
     }
