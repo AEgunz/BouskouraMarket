@@ -37,7 +37,7 @@ function computeStoreOpenStatus(store) {
   };
 }
 
-// Get approved stores with computed operating hours
+// Get approved stores with computed operating hours (Fetches ALL stores if no specific filter)
 exports.getStores = async (req, res) => {
   try {
     const { type, category_type, neighborhood, q } = req.query;
@@ -52,7 +52,7 @@ exports.getStores = async (req, res) => {
     `;
     const params = [];
 
-    if (targetType) {
+    if (targetType && targetType !== 'all') {
       sql += ` AND (s.category_type = ? OR s.type = ?)`;
       params.push(targetType, targetType);
     }
@@ -86,10 +86,22 @@ exports.getStores = async (req, res) => {
   }
 };
 
-// Get user's own store
+// Get user's own store (or specific store for Admin)
 exports.getMyStore = async (req, res) => {
   try {
     const ownerId = req.user.id;
+    const userRole = req.user.role;
+    const { store_id } = req.query;
+
+    if (store_id && userRole === 'admin') {
+      const [stores] = await db.query('SELECT * FROM stores WHERE id = ?', [store_id]);
+      if (stores.length > 0) {
+        const store = stores[0];
+        const scheduleInfo = computeStoreOpenStatus(store);
+        return res.json({ success: true, store: { ...store, ...scheduleInfo } });
+      }
+    }
+
     const [stores] = await db.query('SELECT * FROM stores WHERE owner_id = ? ORDER BY id DESC', [ownerId]);
 
     if (stores.length === 0) {
@@ -324,7 +336,7 @@ exports.addStoreProduct = async (req, res) => {
   }
 };
 
-// Place Local Delivery Order for Store (PREVENTS ORDERING IF STORE IS CLOSED!)
+// Place Local Delivery Order for Store
 exports.placeStoreOrder = async (req, res) => {
   try {
     const { store_id, customer_name, customer_phone, delivery_address, neighborhood, notes, items, subtotal, delivery_fee, total_price, attachment_url } = req.body;
@@ -334,7 +346,6 @@ exports.placeStoreOrder = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Informations de livraison incomplètes.' });
     }
 
-    // Verify if store exists and is OPEN
     const [stores] = await db.query('SELECT * FROM stores WHERE id = ?', [store_id]);
     if (stores.length === 0) {
       return res.status(404).json({ success: false, message: 'Boutique introuvable.' });

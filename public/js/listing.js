@@ -243,13 +243,13 @@ async function loadListings(queryParams = {}) {
   }
 }
 
-// Load Food Section Hierarchy with Store Open/Closed computed status
+// Load Food Section Hierarchy with Store Open/Closed computed status (Fetches ALL stores)
 async function loadStoresAndProducts(type, queryParams) {
   const grid = document.getElementById('listingsGrid');
   const countEl = document.getElementById('listingsCount');
 
   try {
-    const searchParams = new URLSearchParams({ ...queryParams, type });
+    const searchParams = new URLSearchParams({ ...queryParams, type: 'all' });
     const storesRes = await fetch(`/api/stores?${searchParams.toString()}`);
     const storesData = await storesRes.json();
 
@@ -393,7 +393,7 @@ async function loadStoresAndProducts(type, queryParams) {
           <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-200">
             <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''}">
               <span class="text-xl">🏪</span>
-              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${type === 'food' ? (isAr ? 'جميع مطاعم ومتاجر بوسكورة' : 'Commerces & Snacks à Bouskoura') : (isAr ? 'البقالة والمتاجر المحلية' : 'Épiceries & Boutiques')}</h3>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${isAr ? 'جميع متاجر ومطاعم بوسكورة' : 'Commerces & Boutiques à Bouskoura'}</h3>
             </div>
             <span class="text-xs font-semibold text-slate-500">${stores.length} ${isAr ? 'متجر' : 'commerces'}</span>
           </div>
