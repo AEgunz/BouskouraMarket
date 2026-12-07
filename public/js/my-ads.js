@@ -1,4 +1,4 @@
-// My Ads & Products Management JavaScript Logic with 2 Cards Per Line Mobile Grid
+// My Profile & Ads Management JavaScript Logic with User Profile Settings, Photo Upload, 2 Cards Per Line Mobile Grid & Store Controls
 
 let myListingsCache = [];
 
@@ -11,14 +11,106 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 500);
   }
 
+  renderUserProfileHeader();
   loadMyStoreCard();
   loadMyListings();
 
-  const editForm = document.getElementById('editListingForm');
-  if (editForm) {
-    editForm.addEventListener('submit', handleEditFormSubmit);
+  const editListingForm = document.getElementById('editListingForm');
+  if (editListingForm) {
+    editListingForm.addEventListener('submit', handleEditFormSubmit);
+  }
+
+  const editProfileForm = document.getElementById('editProfileForm');
+  if (editProfileForm) {
+    editProfileForm.addEventListener('submit', handleEditProfileSubmit);
   }
 });
+
+// Render User Profile Information & Avatar Photo Header
+function renderUserProfileHeader() {
+  const container = document.getElementById('userProfileHeaderContainer');
+  if (!container || !currentUser) return;
+
+  const isAr = currentLang === 'ar';
+  const avatarUrl = currentUser.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200';
+
+  container.innerHTML = `
+    <div class="flex items-center gap-4">
+      <div class="relative shrink-0">
+        <img src="${avatarUrl}" alt="${currentUser.name}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-emerald-600/40 shadow-sm bg-slate-100">
+        <button onclick="openEditProfileModal()" class="absolute -bottom-1 -right-1 bg-emerald-600 hover:bg-emerald-700 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition">
+          <i class="fa-solid fa-camera"></i>
+        </button>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900">${currentUser.name}</h2>
+          <span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">${currentUser.role === 'admin' ? 'Super Admin' : (currentUser.role === 'store_owner' ? 'Commerçant' : 'Membre')}</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-3">
+          <span><i class="fa-solid fa-phone text-slate-400 me-1"></i> ${currentUser.phone}</span>
+          <span><i class="fa-solid fa-location-dot text-emerald-600 me-1"></i> ${currentUser.neighborhood}, Bouskoura</span>
+        </p>
+      </div>
+    </div>
+
+    <button onclick="openEditProfileModal()" class="bg-slate-900 hover:bg-black text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0">
+      <i class="fa-solid fa-user-gear text-emerald-400"></i>
+      <span>${isAr ? 'تعديل المعطيات الشخصية والصورة' : 'Modifier mon Profil & Photo'}</span>
+    </button>
+  `;
+}
+
+function openEditProfileModal() {
+  if (!currentUser) return;
+  const modal = document.getElementById('editProfileModal');
+  if (!modal) return;
+
+  document.getElementById('profileNameInput').value = currentUser.name || '';
+  document.getElementById('profilePhoneInput').value = currentUser.phone || '';
+  document.getElementById('profileNeighborhoodInput').value = currentUser.neighborhood || 'Ville Verte';
+
+  modal.classList.remove('hidden');
+}
+
+function closeEditProfileModal() {
+  const modal = document.getElementById('editProfileModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function handleEditProfileSubmit(e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const originalText = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
+
+  try {
+    const res = await fetch('/api/auth/profile', {
+      method: 'PUT',
+      body: formData
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      currentUser = data.user;
+      localStorage.setItem('user', JSON.stringify(currentUser));
+      showAlert('Votre profil et photo ont été mis à jour avec succès !', 'success');
+      closeEditProfileModal();
+      renderUserProfileHeader();
+      updateNavbarUI();
+    } else {
+      showAlert(data.message, 'error');
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la mise à jour du profil.', 'error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalText;
+  }
+}
 
 async function loadMyStoreCard() {
   const container = document.getElementById('myStoreContainer');
