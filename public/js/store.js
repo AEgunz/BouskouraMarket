@@ -21,9 +21,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function addStoreProductToCart(productId) {
+  if (!currentStore) return;
+  const isOpen = (currentStore.computed_is_open === 1 || currentStore.computed_is_open === undefined) && currentStore.is_open !== 0;
+
+  if (!isOpen) {
+    const isAr = currentLang === 'ar';
+    showAlert(isAr ? `عذراً، متجر ${currentStore.name || ''} مغلق حالياً ولا يمكنك إضافة منتجاته إلى السلة!` : `Désolé, ${currentStore.name || 'ce commerce'} est actuellement FERMÉ. Impossible d'ajouter des produits au panier.`, 'error');
+    return;
+  }
+
   const p = window.currentStoreProducts.find(item => item.id === productId);
-  if (p && currentStore) {
-    addToCart({ id: currentStore.id, name: currentStore.name, delivery_fee: currentStore.delivery_fee }, p);
+  if (p) {
+    addToCart({ id: currentStore.id, name: currentStore.name, delivery_fee: currentStore.delivery_fee, computed_is_open: currentStore.computed_is_open, is_open: currentStore.is_open }, p);
   }
 }
 
@@ -159,7 +168,7 @@ async function loadStoreProfile(storeId) {
     const isAr = currentLang === 'ar';
 
     // Compute real open/closed status
-    const isOpen = currentStore.computed_is_open === 1;
+    const isOpen = (currentStore.computed_is_open === 1 || currentStore.computed_is_open === undefined) && currentStore.is_open !== 0;
     const statusBadgeClass = isOpen
       ? 'text-emerald-700 bg-emerald-50 border-emerald-200/80'
       : 'text-red-700 bg-red-50 border-red-200/80';
@@ -235,7 +244,7 @@ async function loadStoreProfile(storeId) {
           </div>
           <div>
             <h4 class="font-bold text-xs uppercase tracking-wider">${isAr ? 'المتجر مغلق حالياً' : 'Boutique Actuellement Fermée'}</h4>
-            <p class="text-xs text-red-700 mt-0.5">${statusText}. ${isAr ? 'يمكنك تصفح قائمة الطعام وإضافة الطلبات للسلة.' : 'Vous pouvez parcourir le menu et préparer votre panier.'}</p>
+            <p class="text-xs text-red-700 mt-0.5">${statusText}. ${isAr ? 'المتجر لا يستقبل أية طلبات توصيل حتى موعد الافتتاح.' : 'Le commerce n\'accepte aucune commande pour le moment.'}</p>
           </div>
         </div>
       ` : ''}
@@ -281,9 +290,16 @@ async function loadStoreProfile(storeId) {
 
                     <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
                       <span class="text-xs sm:text-lg font-extrabold text-emerald-600">${parseFloat(p.price).toLocaleString()} <span class="text-[9px] sm:text-xs">${curr}</span></span>
-                      <button onclick="addStoreProductToCart(${p.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl shadow-sm transition flex items-center">
-                        <i class="fa-solid fa-plus me-1"></i> ${isAr ? 'أضف' : 'Ajouter'}
-                      </button>
+
+                      ${isOpen ? `
+                        <button onclick="addStoreProductToCart(${p.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl shadow-sm transition flex items-center">
+                          <i class="fa-solid fa-plus me-1"></i> ${isAr ? 'أضف' : 'Ajouter'}
+                        </button>
+                      ` : `
+                        <button disabled title="${statusText}" class="bg-slate-200 text-slate-500 font-bold text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl cursor-not-allowed flex items-center">
+                          <i class="fa-solid fa-lock me-1"></i> ${isAr ? 'مغلق' : 'Fermé'}
+                        </button>
+                      `}
                     </div>
                   </div>
                 `).join('')}

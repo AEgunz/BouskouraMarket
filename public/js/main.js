@@ -1,4 +1,4 @@
-// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav & Floating PC Bottom-Right Cart Button
+// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav & Strict Closed Store Cart Guard
 
 const translations = {
   fr: {
@@ -588,8 +588,16 @@ async function handleLogout() {
   window.location.href = '/login.html';
 }
 
-// SHOPPING CART & PRODUCT EXTRAS MODAL
+// SHOPPING CART & PRODUCT EXTRAS MODAL (STRICT CLOSED STORE CART GUARD)
 function addToCart(store, item) {
+  const isStoreOpen = store ? (store.computed_is_open === 1 || store.computed_is_open === undefined) && store.is_open !== 0 : true;
+
+  if (!isStoreOpen) {
+    const isAr = currentLang === 'ar';
+    showAlert(isAr ? `عذراً، متجر ${store.name || ''} مغلق حالياً ولا يمكنك إضافة منتجاته إلى السلة!` : `Désolé, ${store.name || 'ce commerce'} est actuellement FERMÉ. Impossible d'ajouter des produits au panier.`, 'error');
+    return;
+  }
+
   let optionsArr = [];
   try {
     optionsArr = typeof item.options === 'string' ? JSON.parse(item.options) : item.options;
