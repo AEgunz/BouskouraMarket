@@ -1,4 +1,4 @@
-// Admin Dashboard Logic (Listings, Stores, Orders, Users, Reports)
+// Admin Dashboard Logic (Listings, Stores, Orders, Users, Reports & Role Switcher)
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('adminDashboard')) return;
@@ -254,7 +254,7 @@ async function loadAdminOrders() {
   }
 }
 
-// Load Users
+// Load Users with Role Switcher Dropdown
 async function loadAdminUsers() {
   const container = document.getElementById('adminUsersTable');
   if (!container) return;
@@ -269,7 +269,11 @@ async function loadAdminUsers() {
           <td class="py-3 px-4 text-xs text-slate-600">${u.phone}</td>
           <td class="py-3 px-4 text-xs text-slate-600">${u.neighborhood}</td>
           <td class="py-3 px-4 text-xs">
-            <span class="${u.role === 'admin' ? 'bg-purple-100 text-purple-800 font-bold' : u.role === 'store_owner' ? 'bg-amber-100 text-amber-800 font-bold' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded">${u.role}</span>
+            <select onchange="updateUserRole(${u.id}, this.value)" class="bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none">
+              <option value="user" ${u.role === 'user' ? 'selected' : ''}>👤 User</option>
+              <option value="store_owner" ${u.role === 'store_owner' ? 'selected' : ''}>🏪 Store Owner</option>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 Admin</option>
+            </select>
           </td>
           <td class="py-3 px-4 text-xs font-semibold text-slate-700">${u.listing_count} annonces</td>
           <td class="py-3 px-4 text-xs">
@@ -289,6 +293,25 @@ async function loadAdminUsers() {
     }
   } catch (err) {
     console.error('Error loading users:', err);
+  }
+}
+
+async function updateUserRole(id, role) {
+  try {
+    const res = await fetch(`/api/admin/users/${id}/role`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showAlert(data.message, 'success');
+      loadAdminUsers();
+    } else {
+      showAlert(data.message, 'error');
+    }
+  } catch (err) {
+    showAlert('Erreur lors de la modification du rôle.', 'error');
   }
 }
 

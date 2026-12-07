@@ -15,6 +15,7 @@ router.put('/stores/:id/verify', adminController.toggleStoreVerification);
 router.get('/orders', adminController.getAdminOrders);
 router.get('/users', adminController.getUsers);
 router.put('/users/:id/status', adminController.updateUserStatus);
+router.put('/users/:id/role', adminController.updateUserRole);
 router.get('/reports', adminController.getReports);
 router.put('/reports/:id/status', adminController.updateReportStatus);
 

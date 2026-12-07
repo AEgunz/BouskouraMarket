@@ -205,6 +205,24 @@ exports.updateUserStatus = async (req, res) => {
   }
 };
 
+// Update user role (user, store_owner, admin)
+exports.updateUserRole = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { role } = req.body;
+
+    if (!['user', 'store_owner', 'admin'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Rôle invalide.' });
+    }
+
+    await db.query('UPDATE users SET role = ? WHERE id = ?', [role, id]);
+    res.json({ success: true, message: `Rôle de l'utilisateur mis à jour en '${role}'.` });
+  } catch (error) {
+    console.error('Erreur updateUserRole:', error);
+    res.status(500).json({ success: false, message: 'Erreur serveur.' });
+  }
+};
+
 // Get all reports
 exports.getReports = async (req, res) => {
   try {

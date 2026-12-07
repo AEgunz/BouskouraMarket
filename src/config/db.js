@@ -332,9 +332,6 @@ async function seedAdminUser(poolInstance, isSqlite) {
       [hashedAdminPassword, '0600000000']
     );
   }
-
-  // Ensure AYOUB EDDARIF also has admin role
-  await queryFn(`UPDATE users SET role = 'admin' WHERE phone = '0648344089'`);
 }
 
 const initPromise = initDatabase();
