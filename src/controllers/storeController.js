@@ -1,6 +1,43 @@
 const db = require('../config/db');
 
-// Get approved stores
+function computeStoreOpenStatus(store) {
+  if (parseInt(store.is_open) === 0) {
+    return {
+      computed_is_open: 0,
+      status_text_fr: 'Fermé (Manuellement)',
+      status_text_ar: 'مغلق حالياً'
+    };
+  }
+
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const [openH, openM] = (store.opening_time || '09:00').split(':').map(Number);
+  const [closeH, closeM] = (store.closing_time || '23:00').split(':').map(Number);
+
+  const openMinutes = openH * 60 + (openM || 0);
+  const closeMinutes = closeH * 60 + (closeM || 0);
+
+  let isOpenNow = false;
+  if (closeMinutes > openMinutes) {
+    isOpenNow = currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
+  } else {
+    // Overnight schedule e.g., 18:00 - 02:00
+    isOpenNow = currentMinutes >= openMinutes || currentMinutes <= closeMinutes;
+  }
+
+  return {
+    computed_is_open: isOpenNow ? 1 : 0,
+    status_text_fr: isOpenNow
+      ? `Ouvert (${store.opening_time || '09:00'} - ${store.closing_time || '23:00'})`
+      : `Fermé (Ouvre à ${store.opening_time || '09:00'})`,
+    status_text_ar: isOpenNow
+      ? `مفتوح (${store.opening_time || '09:00'} - ${store.closing_time || '23:00'})`
+      : `مغلق (يفتح على ${store.opening_time || '09:00'})`
+  };
+}
+
+// Get approved stores with computed operating hours
 exports.getStores = async (req, res) => {
   try {
     const { type, category_type, neighborhood, q } = req.query;
@@ -32,7 +69,16 @@ exports.getStores = async (req, res) => {
 
     sql += ` ORDER BY s.is_verified DESC, s.is_open DESC, s.created_at DESC`;
 
-    const [stores] = await db.query(sql, params);
+    const [rawStores] = await db.query(sql, params);
+
+    const stores = rawStores.map(store => {
+      const scheduleInfo = computeStoreOpenStatus(store);
+      return {
+        ...store,
+        ...scheduleInfo
+      };
+    });
+
     res.json({ success: true, stores });
   } catch (error) {
     console.error('Erreur getStores:', error);
@@ -50,14 +96,17 @@ exports.getMyStore = async (req, res) => {
       return res.json({ success: true, store: null });
     }
 
-    res.json({ success: true, store: stores[0] });
+    const store = stores[0];
+    const scheduleInfo = computeStoreOpenStatus(store);
+
+    res.json({ success: true, store: { ...store, ...scheduleInfo } });
   } catch (error) {
     console.error('Erreur getMyStore:', error);
     res.status(500).json({ success: false, message: 'Erreur serveur.' });
   }
 };
 
-// Get store by ID with items & extras
+// Get store by ID with items & computed hours
 exports.getStoreById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -74,6 +123,7 @@ exports.getStoreById = async (req, res) => {
     }
 
     const store = stores[0];
+    const scheduleInfo = computeStoreOpenStatus(store);
 
     const [items] = await db.query(`
       SELECT l.*, c.name_fr as category_name_fr, c.name_ar as category_name_ar
@@ -91,7 +141,7 @@ exports.getStoreById = async (req, res) => {
 
     res.json({
       success: true,
-      store,
+      store: { ...store, ...scheduleInfo },
       products: formattedItems
     });
   } catch (error) {
@@ -100,10 +150,10 @@ exports.getStoreById = async (req, res) => {
   }
 };
 
-// Apply to open a store (supports logo & cover_image uploads)
+// Apply to open a store
 exports.createStore = async (req, res) => {
   try {
-    const { name, type, category_type, neighborhood, description, phone, delivery_fee } = req.body;
+    const { name, type, category_type, neighborhood, description, phone, delivery_fee, opening_time, closing_time, opening_days } = req.body;
     const storeCat = category_type || type || 'food';
     const ownerId = req.user.id;
 
@@ -115,9 +165,9 @@ exports.createStore = async (req, res) => {
     }
 
     const [result] = await db.query(
-      `INSERT INTO stores (owner_id, name, type, category_type, neighborhood, logo, banner, description, phone, delivery_fee, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
-      [ownerId, name.trim(), storeCat, storeCat, neighborhood.trim(), logo, banner, description ? description.trim() : null, phone.trim(), parseFloat(delivery_fee || 10.00)]
+      `INSERT INTO stores (owner_id, name, type, category_type, neighborhood, logo, banner, description, phone, delivery_fee, opening_time, closing_time, opening_days, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
+      [ownerId, name.trim(), storeCat, storeCat, neighborhood.trim(), logo, banner, description ? description.trim() : null, phone.trim(), parseFloat(delivery_fee || 10.00), opening_time || '09:00', closing_time || '23:00', opening_days || '7j/7']
     );
 
     await db.query('UPDATE users SET role = "store_owner" WHERE id = ?', [ownerId]);
@@ -133,12 +183,12 @@ exports.createStore = async (req, res) => {
   }
 };
 
-// Update Store Settings & Cover Photo
+// Update Store Settings & Operating Hours
 exports.updateStoreSettings = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
-    const { name, description, phone, delivery_fee, neighborhood } = req.body;
+    const { name, description, phone, delivery_fee, neighborhood, opening_time, closing_time, opening_days } = req.body;
 
     const [stores] = await db.query('SELECT * FROM stores WHERE id = ?', [id]);
     if (stores.length === 0) {
@@ -154,13 +204,16 @@ exports.updateStoreSettings = async (req, res) => {
     const banner = req.processedCover || store.banner;
 
     await db.query(
-      `UPDATE stores SET name = ?, description = ?, phone = ?, delivery_fee = ?, neighborhood = ?, logo = ?, banner = ? WHERE id = ?`,
+      `UPDATE stores SET name = ?, description = ?, phone = ?, delivery_fee = ?, neighborhood = ?, opening_time = ?, closing_time = ?, opening_days = ?, logo = ?, banner = ? WHERE id = ?`,
       [
         name ? name.trim() : store.name,
         description ? description.trim() : store.description,
         phone ? phone.trim() : store.phone,
         delivery_fee ? parseFloat(delivery_fee) : store.delivery_fee,
         neighborhood ? neighborhood.trim() : store.neighborhood,
+        opening_time || store.opening_time || '09:00',
+        closing_time || store.closing_time || '23:00',
+        opening_days || store.opening_days || '7j/7',
         logo,
         banner,
         id
@@ -169,7 +222,7 @@ exports.updateStoreSettings = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Photos et informations de la boutique mises à jour avec succès !',
+      message: 'Horaires d\'ouverture et paramètres de la boutique mis à jour !',
       logo,
       banner
     });
@@ -209,7 +262,7 @@ exports.toggleStoreOpenStatus = async (req, res) => {
   }
 };
 
-// Add product to store with Dynamic Multi-Row Extras
+// Add product to store
 exports.addStoreProduct = async (req, res) => {
   try {
     const { id } = req.params;
@@ -249,15 +302,6 @@ exports.addStoreProduct = async (req, res) => {
       if (structuredOptions.length > 0) {
         optionsFormatted = JSON.stringify(structuredOptions);
       }
-    } else if (options && typeof options === 'string' && options.trim()) {
-      const rawOptions = options.split(',');
-      optionsFormatted = JSON.stringify(rawOptions.map(optStr => {
-        const str = optStr.trim();
-        const priceMatch = str.match(/\(?\+?(\d+(\.\d+)?)\s*MAD\)?/i);
-        const extraPrice = priceMatch ? parseFloat(priceMatch[1]) : 0;
-        const cleanName = str.replace(/\(?\+?\d+(\.\d+)?\s*MAD\)?/gi, '').trim() || str;
-        return { name: cleanName, price: extraPrice, image: null };
-      }));
     }
 
     const storeCatType = store.category_type || store.type || 'food';

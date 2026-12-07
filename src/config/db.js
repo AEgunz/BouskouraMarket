@@ -111,6 +111,9 @@ async function initDatabase() {
         description TEXT DEFAULT NULL,
         phone TEXT NOT NULL,
         delivery_fee REAL DEFAULT 10.00,
+        opening_time TEXT DEFAULT '09:00',
+        closing_time TEXT DEFAULT '23:00',
+        opening_days TEXT DEFAULT '7j/7',
         is_open INTEGER DEFAULT 1,
         status TEXT DEFAULT 'pending',
         is_verified INTEGER DEFAULT 0,
@@ -157,6 +160,9 @@ async function initDatabase() {
     try { await runSqliteQuery(`ALTER TABLE listings ADD COLUMN options TEXT DEFAULT NULL;`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN type TEXT DEFAULT 'food';`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN category_type TEXT DEFAULT 'food';`); } catch(e){}
+    try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN opening_time TEXT DEFAULT '09:00';`); } catch(e){}
+    try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN closing_time TEXT DEFAULT '23:00';`); } catch(e){}
+    try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN opening_days TEXT DEFAULT '7j/7';`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE orders ADD COLUMN attachment_url TEXT DEFAULT NULL;`); } catch(e){}
 
     await runSqliteQuery(`
@@ -251,7 +257,7 @@ async function initDatabase() {
 
     await seedAdminUser(null, true);
 
-    // Seed Vendors & Stores across ALL 6 Categories
+    // Seed Vendors & Stores across ALL Categories
     const storeOwnersSeed = [
       [2, 'Chef Youssef', '0611223344', 'Ville Verte'],
       [3, 'Moul Hanout El Baraka', '0655667788', 'Bouskoura Centre'],
@@ -268,15 +274,15 @@ async function initDatabase() {
     }
 
     const storesSeed = [
-      [1, 2, 'Snack & Grill Ville Verte', 'food', 'food', 'Ville Verte', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200', 'Spécialiste des Tacos XL, Pizzas au feu de bois et Burgers artisanaux à Ville Verte.', '0611223344', 12.00, 1, 'approved', 1],
-      [2, 3, 'Hanout El Baraka Bouskoura', 'grocery', 'grocery', 'Bouskoura Centre', 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=200', 'Épicerie générale, fruits & légumes frais de région, produits laitiers et livraison express.', '0655667788', 8.00, 1, 'approved', 1],
-      [3, 4, 'Parapharmacie Victoria', 'pharmacy', 'pharmacy', 'Victoria', 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200', 'Produits cosmétiques, soins bébé, compléments alimentaires et parapharmacie.', '0644332211', 10.00, 1, 'approved', 1],
-      [4, 5, 'PrintExpress Custom & Design', 'custom-print', 'custom-print', 'Ennassr', 'https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?w=200', 'Impression personnalisée T-shirts, Mugs, Banderoles, Cartes de visite et Cartables.', '0677889900', 15.00, 1, 'approved', 1]
+      [1, 2, 'Snack & Grill Ville Verte', 'food', 'food', 'Ville Verte', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200', 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200', 'Spécialiste des Tacos XL, Pizzas au feu de bois et Burgers artisanaux à Ville Verte.', '0611223344', 12.00, '09:00', '23:30', '7j/7', 1, 'approved', 1],
+      [2, 3, 'Hanout El Baraka Bouskoura', 'grocery', 'grocery', 'Bouskoura Centre', 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=200', 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200', 'Épicerie générale, fruits & légumes frais de région, produits laitiers et livraison express.', '0655667788', 8.00, '08:00', '22:00', '7j/7', 1, 'approved', 1],
+      [3, 4, 'Parapharmacie Victoria', 'pharmacy', 'pharmacy', 'Victoria', 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200', 'https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?w=1200', 'Produits cosmétiques, soins bébé, compléments alimentaires et parapharmacie.', '0644332211', 10.00, '09:00', '21:00', 'Lun - Sam', 1, 'approved', 1],
+      [4, 5, 'PrintExpress Custom & Design', 'custom-print', 'custom-print', 'Ennassr', 'https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?w=200', 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1200', 'Impression personnalisée T-shirts, Mugs, Banderoles, Cartes de visite et Cartables.', '0677889900', 15.00, '09:00', '19:00', 'Lun - Sam', 1, 'approved', 1]
     ];
 
     for (const st of storesSeed) {
       await runSqliteQuery(
-        `INSERT OR IGNORE INTO stores (id, owner_id, name, type, category_type, neighborhood, logo, description, phone, delivery_fee, is_open, status, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR IGNORE INTO stores (id, owner_id, name, type, category_type, neighborhood, logo, banner, description, phone, delivery_fee, opening_time, closing_time, opening_days, is_open, status, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         st
       );
     }
@@ -298,7 +304,7 @@ async function initDatabase() {
       );
     }
 
-    console.log('[DB] SQLite Database with Product Extras & Options ready.');
+    console.log('[DB] SQLite Database with Operating Hours & Cover photos ready.');
 
   } catch (sqliteErr) {
     console.error('[DB Fatal Error] Could not initialize SQLite database:', sqliteErr.message);

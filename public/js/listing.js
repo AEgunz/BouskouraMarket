@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Wide Mobile Store Cards & Store Handling
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Operating Hours & Store Handling
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -236,11 +236,11 @@ async function loadListings(queryParams = {}) {
   }
 }
 
-// Load Food Section Hierarchy with ZERO duplication:
-// 1. TOP SECTION: Food Category Quick Filter Chips Bar (directly underneath "Annonces & Commerces à Bouskoura")
-// 2. FEATURED FOODS & TOP BRANDS STRIP / CAROUSEL (Top 3 featured dishes)
-// 3. FOOD DISHES GRID (Remaining distinct dishes, 2-cols on mobile)
-// 4. BOTTOM SECTION: Food Stores List (Mobile: Wide horizontal rectangle cards stacked vertically. Desktop: Responsive grid)
+// Load Food Section Hierarchy:
+// 1. TOP SECTION: Food Category Quick Filter Chips Bar
+// 2. FEATURED FOODS & TOP BRANDS STRIP / CAROUSEL
+// 3. FOOD DISHES GRID
+// 4. BOTTOM SECTION: Food Stores List with computed Operating Hours
 async function loadStoresAndProducts(type, queryParams) {
   const grid = document.getElementById('listingsGrid');
   const countEl = document.getElementById('listingsCount');
@@ -274,7 +274,6 @@ async function loadStoresAndProducts(type, queryParams) {
 
       let html = '';
 
-      // Separate featured products from main grid products to eliminate ANY duplication
       let featuredProducts = [];
       let gridProducts = filteredProducts;
 
@@ -282,12 +281,10 @@ async function loadStoresAndProducts(type, queryParams) {
         featuredProducts = filteredProducts.slice(0, 3);
         const featuredIds = featuredProducts.map(p => p.id);
         gridProducts = filteredProducts.filter(p => !featuredIds.includes(p.id));
-
-        // Fallback if remaining products is empty
         if (gridProducts.length === 0) gridProducts = filteredProducts;
       }
 
-      // 1. FOOD CATEGORIES QUICK FILTER CHIPS BAR (Directly underneath "Annonces & Commerces à Bouskoura")
+      // 1. FOOD CATEGORIES QUICK FILTER CHIPS BAR
       if (type === 'food') {
         html += `
           <div class="col-span-full mb-4">
@@ -363,7 +360,7 @@ async function loadStoresAndProducts(type, queryParams) {
         `;
       }
 
-      // 3. FOOD DISHES GRID (Distinct remaining products, 2-cols on mobile)
+      // 3. FOOD DISHES GRID
       html += `
         <div class="col-span-full mb-8">
           <div id="foodDishesGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
@@ -372,7 +369,7 @@ async function loadStoresAndProducts(type, queryParams) {
         </div>
       `;
 
-      // 4. FOOD STORES LIST (Bottom Section)
+      // 4. FOOD STORES LIST (With real-time Operating Hours)
       html += `
         <div class="col-span-full mt-6">
           <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-200">
@@ -457,9 +454,17 @@ function renderStoreCard(store) {
   const curr = getCurrencySymbol();
   const isAr = currentLang === 'ar';
 
+  const isOpen = store.computed_is_open === 1;
+  const statusBadgeClass = isOpen
+    ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
+    : 'text-red-700 bg-red-50 border-red-200/60';
+
+  const statusText = isAr
+    ? (store.status_text_ar || (isOpen ? 'مفتوح' : 'مغلق'))
+    : (store.status_text_fr || (isOpen ? 'Ouvert' : 'Fermé'));
+
   return `
     <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col group w-full">
-
       <div class="flex flex-row md:flex-col w-full h-full p-2.5 sm:p-4 gap-3 sm:gap-4 items-center md:items-stretch">
 
         <!-- Store Banner / Thumbnail -->
@@ -484,8 +489,8 @@ function renderStoreCard(store) {
               <h3 class="font-extrabold text-slate-900 text-sm sm:text-base hover:text-emerald-600 transition truncate">
                 <a href="/store.html?id=${store.id}">${store.name}</a>
               </h3>
-              <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0 border border-emerald-200/50">
-                🟢 ${isAr ? 'مفتوح' : 'Ouvert'}
+              <span class="text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 border ${statusBadgeClass}">
+                ${isOpen ? '🟢' : '🔴'} ${statusText}
               </span>
             </div>
 
@@ -510,7 +515,6 @@ function renderStoreCard(store) {
         </div>
 
       </div>
-
     </div>
   `;
 }
