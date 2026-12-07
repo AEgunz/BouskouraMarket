@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Operating Hours & Store Handling
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Clear Seller Online Badges & Store Handling
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -236,11 +236,7 @@ async function loadListings(queryParams = {}) {
   }
 }
 
-// Load Food Section Hierarchy:
-// 1. TOP SECTION: Food Category Quick Filter Chips Bar
-// 2. FEATURED FOODS & TOP BRANDS STRIP / CAROUSEL
-// 3. FOOD DISHES GRID
-// 4. BOTTOM SECTION: Food Stores List with computed Operating Hours
+// Load Food Section Hierarchy
 async function loadStoresAndProducts(type, queryParams) {
   const grid = document.getElementById('listingsGrid');
   const countEl = document.getElementById('listingsCount');
@@ -369,7 +365,7 @@ async function loadStoresAndProducts(type, queryParams) {
         </div>
       `;
 
-      // 4. FOOD STORES LIST (With real-time Operating Hours)
+      // 4. FOOD STORES LIST
       html += `
         <div class="col-span-full mt-6">
           <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-200">
@@ -447,7 +443,7 @@ function renderFeaturedFoodCard(item, idx) {
   `;
 }
 
-// STORE CARD (Mobile: Wide horizontal rectangle card stacked vertically. Desktop: Balanced Grid card)
+// STORE CARD
 function renderStoreCard(store) {
   const logo = store.logo || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300';
   const isFood = store.type === 'food' || store.category_type === 'food';
@@ -570,7 +566,7 @@ function addFoodProductToCart(productId) {
   addToCart(storeObj, prod);
 }
 
-// 2 CARDS PER LINE ON MOBILE PHONES
+// RENDER CLASSIFIED ADS WITH CLEAR SELLER ONLINE / OFFLINE BADGES
 function renderListingCard(item) {
   let imagesArr = [];
   try {
@@ -585,6 +581,11 @@ function renderListingCard(item) {
 
   const isOnline = item.seller_is_online;
   const curr = getCurrencySymbol();
+  const isAr = currentLang === 'ar';
+
+  const sellerStatusText = isAr
+    ? (isOnline ? 'البائع متصل' : 'البائع غير متصل')
+    : (isOnline ? 'Vendeur En ligne' : 'Vendeur Hors ligne');
 
   return `
     <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition border border-slate-200/80 overflow-hidden flex flex-col group p-2 sm:p-4">
@@ -595,9 +596,10 @@ function renderListingCard(item) {
           ${conditionText}
         </span>
 
-        <span class="absolute top-1.5 right-1.5 ${isOnline ? 'bg-emerald-600/90 text-white' : 'bg-slate-900/60 text-slate-200'} backdrop-blur-sm text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-xs flex items-center">
+        <!-- CLEAR SELLER ONLINE / OFFLINE STATUS BADGE -->
+        <span class="absolute top-1.5 right-1.5 ${isOnline ? 'bg-emerald-600/95 text-white' : 'bg-slate-900/75 text-slate-200'} backdrop-blur-sm text-[8px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center">
           <span class="w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-300 animate-pulse' : 'bg-slate-400'} me-1"></span>
-          ${isOnline ? (currentLang === 'ar' ? 'متصل' : 'En ligne') : (currentLang === 'ar' ? 'غير متصل' : 'Hors ligne')}
+          ${sellerStatusText}
         </span>
 
         <span class="absolute bottom-1.5 right-1.5 bg-slate-900/75 backdrop-blur-sm text-white text-[8px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md truncate max-w-[90%]">
@@ -775,6 +777,11 @@ async function loadListingDetails() {
     const isOwner = currentUser && currentUser.id === listing.seller_id;
     const categoryName = currentLang === 'ar' ? listing.category_name_ar : listing.category_name_fr;
     const curr = getCurrencySymbol();
+    const isAr = currentLang === 'ar';
+
+    const sellerStatusText = isAr
+      ? (listing.seller_is_online ? 'البائع متصل الآن' : 'البائع غير متصل')
+      : (listing.seller_is_online ? 'Vendeur En ligne' : 'Vendeur Hors ligne');
 
     try {
       detailImagesArr = typeof listing.images === 'string' ? JSON.parse(listing.images) : listing.images;
@@ -919,10 +926,12 @@ async function loadListingDetails() {
               </div>
               <div>
                 <h4 class="font-bold text-slate-900 text-lg">${storeData ? storeData.name : listing.seller_name}</h4>
+
+                <!-- Explicit Seller Online / Offline Status Badge -->
                 <div class="flex items-center space-x-1.5 mt-0.5">
                   <span class="w-2 h-2 rounded-full ${listing.seller_is_online ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}"></span>
                   <span class="text-xs font-bold ${listing.seller_is_online ? 'text-emerald-600' : 'text-slate-400'}">
-                    ${listing.seller_is_online ? (currentLang === 'ar' ? 'متصل الآن' : 'En ligne') : (currentLang === 'ar' ? 'غير متصل' : 'Hors ligne')}
+                    ${sellerStatusText}
                   </span>
                 </div>
                 <p class="text-xs text-slate-500 mt-1"><i class="fa-solid fa-location-dot text-emerald-600 me-1"></i> ${listing.neighborhood}, Bouskoura</p>
