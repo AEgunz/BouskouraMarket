@@ -1,4 +1,4 @@
-// Vendor Dashboard JavaScript Logic, Store Cover Photo & Operating Hours Manager
+// Vendor Dashboard JavaScript Logic, Store Cover Photo, Operating Hours & Super Admin Store Switcher
 
 let myStore = null;
 window.vendorProductsCache = [];
@@ -12,7 +12,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 500);
   }
 
-  await loadMyStore();
+  const urlParams = new URLSearchParams(window.location.search);
+  const reqStoreId = urlParams.get('store_id');
+
+  await loadMyStore(reqStoreId);
 
   const addForm = document.getElementById('vendorAddProductForm');
   if (addForm) {
@@ -25,16 +28,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-async function loadMyStore() {
+async function loadMyStore(reqStoreId = null) {
   try {
-    const res = await fetch('/api/stores/my-store');
+    const url = (reqStoreId && currentUser && currentUser.role === 'admin')
+      ? `/api/stores/my-store?store_id=${reqStoreId}`
+      : '/api/stores/my-store';
+
+    const res = await fetch(url);
     const data = await res.json();
+
     if (data.success && data.store) {
       myStore = data.store;
 
       document.getElementById('vendorStoreName').textContent = myStore.name;
       document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura • ${myStore.opening_time || '09:00'} - ${myStore.closing_time || '23:00'}`;
       if (myStore.logo) document.getElementById('vendorStoreLogo').src = myStore.logo;
+
+      if (currentUser && currentUser.role === 'admin') {
+        renderAdminStoreSwitcher();
+      }
 
       updateOpenStatusUI(myStore.is_open);
       loadVendorOrders(myStore.id);
@@ -48,6 +60,10 @@ async function loadMyStore() {
         document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura • ${myStore.opening_time || '09:00'} - ${myStore.closing_time || '23:00'}`;
         if (myStore.logo) document.getElementById('vendorStoreLogo').src = myStore.logo;
 
+        if (currentUser && currentUser.role === 'admin') {
+          renderAdminStoreSwitcher();
+        }
+
         updateOpenStatusUI(myStore.is_open);
         loadVendorOrders(myStore.id);
         loadVendorProducts(myStore.id);
@@ -56,6 +72,50 @@ async function loadMyStore() {
   } catch (err) {
     console.error('Error loading vendor store:', err);
   }
+}
+
+async function renderAdminStoreSwitcher() {
+  let container = document.getElementById('adminStoreSwitcherBar');
+  if (!container) {
+    const dashboard = document.getElementById('vendorDashboard');
+    if (!dashboard) return;
+    container = document.createElement('div');
+    container.id = 'adminStoreSwitcherBar';
+    container.className = 'bg-gradient-to-r from-purple-950 via-slate-900 to-purple-900 text-white p-4 rounded-2xl mb-6 shadow-xl border border-purple-700/60 flex flex-wrap items-center justify-between gap-3';
+    dashboard.prepend(container);
+  }
+
+  try {
+    const res = await fetch('/api/admin/stores');
+    const data = await res.json();
+    if (data.success && data.stores) {
+      const isAr = currentLang === 'ar';
+      container.innerHTML = `
+        <div class="flex items-center space-x-3 ${isAr ? 'space-x-reverse' : ''}">
+          <span class="w-10 h-10 rounded-xl bg-amber-400 text-purple-950 flex items-center justify-center font-black text-xl shadow">👑</span>
+          <div>
+            <h4 class="font-black text-xs text-amber-300 uppercase tracking-wider">${isAr ? 'وضع المسؤول الفائق (Super Admin Mode)' : 'Super Admin Mode — Power Store Switcher'}</h4>
+            <p class="text-[11px] text-purple-200">${isAr ? 'أنت تدير هذا المتجر بصلاحيات الإدارة الكلية' : 'Vous gérez cette boutique avec les privilèges Super Admin'}</p>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <select onchange="window.location.href='/dashboard-vendor.html?store_id=' + this.value" class="bg-purple-900 text-white border border-purple-500 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none">
+            <option value="">-- ${isAr ? 'اختر متجراً آخر لإدارته' : 'Changer de boutique à gérer'} --</option>
+            ${data.stores.map(s => `
+              <option value="${s.id}" ${myStore && myStore.id === s.id ? 'selected' : ''}>
+                🏪 ${s.name} (${s.neighborhood})
+              </option>
+            `).join('')}
+          </select>
+
+          <a href="/admin.html" class="bg-amber-400 hover:bg-amber-500 text-purple-950 font-black px-3.5 py-1.5 rounded-xl text-xs shadow transition">
+            <i class="fa-solid fa-shield-halved me-1"></i> Panel Admin
+          </a>
+        </div>
+      `;
+    }
+  } catch (err) {}
 }
 
 function updateOpenStatusUI(isOpen) {
@@ -227,7 +287,8 @@ function createEditStoreSettingsModalElement() {
       if (data.success) {
         showAlert(isAr ? 'تم تحديث معلومات وصورة الغلاف بنجاح!' : 'Photos et infos de la boutique mises à jour !', 'success');
         closeEditStoreSettingsModal();
-        await loadMyStore();
+        const urlParams = new URLSearchParams(window.location.search);
+        await loadMyStore(urlParams.get('store_id'));
       } else {
         showAlert(data.message, 'error');
       }
