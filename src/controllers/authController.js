@@ -12,26 +12,28 @@ exports.register = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Veuillez remplir tous les champs obligatoires.' });
     }
 
+    const cleanPhone = phone.trim().replace(/\s+/g, '');
+
     // Check if phone already registered
-    const [existing] = await db.query('SELECT id FROM users WHERE phone = ?', [phone]);
+    const [existing] = await db.query('SELECT id FROM users WHERE phone = ? OR phone = ?', [cleanPhone, phone.trim()]);
     if (existing.length > 0) {
       return res.status(400).json({ success: false, message: 'Ce numéro de téléphone est déjà enregistré.' });
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password.trim(), 10);
 
     // Insert user
     const [result] = await db.query(
       'INSERT INTO users (name, phone, neighborhood, password, role, status) VALUES (?, ?, ?, ?, ?, ?)',
-      [name.trim(), phone.trim(), neighborhood.trim(), hashedPassword, 'user', 'active']
+      [name.trim(), cleanPhone, neighborhood.trim(), hashedPassword, 'user', 'active']
     );
 
     const userId = result.insertId;
 
     // Generate JWT token
     const token = jwt.sign(
-      { id: userId, name: name.trim(), phone: phone.trim(), neighborhood: neighborhood.trim(), role: 'user' },
+      { id: userId, name: name.trim(), phone: cleanPhone, neighborhood: neighborhood.trim(), role: 'user' },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -46,7 +48,7 @@ exports.register = async (req, res) => {
       success: true,
       message: 'Inscription réussie !',
       token,
-      user: { id: userId, name: name.trim(), phone: phone.trim(), neighborhood: neighborhood.trim(), role: 'user' }
+      user: { id: userId, name: name.trim(), phone: cleanPhone, neighborhood: neighborhood.trim(), role: 'user' }
     });
   } catch (error) {
     console.error('Erreur inscription:', error);
@@ -63,7 +65,9 @@ exports.login = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Veuillez entrer votre numéro de téléphone et mot de passe.' });
     }
 
-    const [users] = await db.query('SELECT * FROM users WHERE phone = ?', [phone.trim()]);
+    const cleanPhone = phone.trim().replace(/\s+/g, '');
+
+    const [users] = await db.query('SELECT * FROM users WHERE phone = ? OR phone = ?', [cleanPhone, phone.trim()]);
     if (users.length === 0) {
       return res.status(400).json({ success: false, message: 'Numéro de téléphone ou mot de passe incorrect.' });
     }
@@ -74,7 +78,7 @@ exports.login = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Votre compte a été suspendu par un administrateur.' });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    const isMatch = await bcrypt.compare(password.trim(), user.password);
     if (!isMatch) {
       return res.status(400).json({ success: false, message: 'Numéro de téléphone ou mot de passe incorrect.' });
     }
@@ -140,7 +144,8 @@ exports.updateProfile = async (req, res) => {
 
     // Check if new phone is taken by another user
     if (phone && phone.trim() !== currentUserData.phone) {
-      const [existingPhone] = await db.query('SELECT id FROM users WHERE phone = ? AND id != ?', [phone.trim(), userId]);
+      const cleanNewPhone = phone.trim().replace(/\s+/g, '');
+      const [existingPhone] = await db.query('SELECT id FROM users WHERE (phone = ? OR phone = ?) AND id != ?', [cleanNewPhone, phone.trim(), userId]);
       if (existingPhone.length > 0) {
         return res.status(400).json({ success: false, message: 'Ce numéro de téléphone est déjà utilisé par un autre compte.' });
       }
@@ -157,7 +162,7 @@ exports.updateProfile = async (req, res) => {
     }
 
     const newName = name ? name.trim() : currentUserData.name;
-    const newPhone = phone ? phone.trim() : currentUserData.phone;
+    const newPhone = phone ? phone.trim().replace(/\s+/g, '') : currentUserData.phone;
     const newNeighborhood = neighborhood ? neighborhood.trim() : currentUserData.neighborhood;
 
     await db.query(

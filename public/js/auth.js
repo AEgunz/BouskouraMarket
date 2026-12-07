@@ -8,10 +8,15 @@ document.addEventListener('DOMContentLoaded', () => {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const phone = document.getElementById('phone').value.trim();
-      const password = document.getElementById('password').value;
+      const password = document.getElementById('password').value.trim();
       const errorMsg = document.getElementById('authError');
 
       if (errorMsg) errorMsg.classList.add('hidden');
+
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
+      const originalText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
 
       try {
         const res = await fetch('/api/auth/login', {
@@ -25,8 +30,10 @@ document.addEventListener('DOMContentLoaded', () => {
           localStorage.setItem('user', JSON.stringify(data.user));
           if (data.user.role === 'admin') {
             window.location.href = '/admin.html';
+          } else if (data.user.role === 'store_owner') {
+            window.location.href = '/dashboard-vendor.html';
           } else {
-            window.location.href = '/index.html';
+            window.location.href = '/';
           }
         } else {
           if (errorMsg) {
@@ -38,6 +45,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } catch (err) {
         showAlert('Erreur lors de la connexion. Vérifiez votre réseau.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
       }
     });
   }
@@ -48,10 +58,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const name = document.getElementById('name').value.trim();
       const phone = document.getElementById('phone').value.trim();
       const neighborhood = document.getElementById('neighborhood').value;
-      const password = document.getElementById('password').value;
+      const password = document.getElementById('password').value.trim();
       const errorMsg = document.getElementById('authError');
 
       if (errorMsg) errorMsg.classList.add('hidden');
+
+      const submitBtn = registerForm.querySelector('button[type="submit"]');
+      const originalText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> Chargement...`;
 
       try {
         const res = await fetch('/api/auth/register', {
@@ -65,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
           localStorage.setItem('user', JSON.stringify(data.user));
           showAlert('Inscription réussie !', 'success');
           setTimeout(() => {
-            window.location.href = '/index.html';
+            window.location.href = '/';
           }, 1000);
         } else {
           if (errorMsg) {
@@ -77,6 +92,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } catch (err) {
         showAlert('Erreur lors de l\'inscription.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
       }
     });
   }
