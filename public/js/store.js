@@ -1,4 +1,4 @@
-// Store Profile, Grouped Menu Sections, Cover Photo Upload & Settings
+// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status & Settings
 
 let currentStore = null;
 window.currentStoreProducts = [];
@@ -27,7 +27,7 @@ function addStoreProductToCart(productId) {
   }
 }
 
-// Render Store Creation Application Form with Logo & Cover Photo options
+// Render Store Creation Application Form
 function renderCreateStoreForm() {
   const container = document.getElementById('storeViewContainer');
   container.innerHTML = `
@@ -135,7 +135,7 @@ async function handleCreateStoreSubmit(e) {
   }
 }
 
-// Load Store Profile with Cover Banner Header & Grouped Menu Sections
+// Load Store Profile with Real-time Open/Closed Status Evaluation
 async function loadStoreProfile(storeId) {
   const container = document.getElementById('storeViewContainer');
 
@@ -157,6 +157,16 @@ async function loadStoreProfile(storeId) {
     const coverUrl = currentStore.banner || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200';
     const curr = getCurrencySymbol();
     const isAr = currentLang === 'ar';
+
+    // Compute real open/closed status
+    const isOpen = currentStore.computed_is_open === 1;
+    const statusBadgeClass = isOpen
+      ? 'text-emerald-700 bg-emerald-50 border-emerald-200/80'
+      : 'text-red-700 bg-red-50 border-red-200/80';
+
+    const statusText = isAr
+      ? (currentStore.status_text_ar || (isOpen ? 'مفتوح' : 'مغلق'))
+      : (currentStore.status_text_fr || (isOpen ? 'Ouvert' : 'Fermé'));
 
     // Group products by menu section (Pizzas, Tacos, Burgers, Boissons, etc.)
     const groupedProducts = {};
@@ -200,16 +210,35 @@ async function loadStoreProfile(storeId) {
             <div class="flex flex-wrap items-center gap-2 mb-1">
               <h1 class="text-2xl sm:text-3xl font-black text-slate-900">${currentStore.name}</h1>
               ${currentStore.is_verified ? `<span class="bg-emerald-600 text-white text-xs px-2.5 py-0.5 rounded-md font-bold flex items-center"><i class="fa-solid fa-circle-check me-1"></i> ${t('verified')}</span>` : ''}
-              <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">🟢 ${isAr ? 'مفتوح' : 'Ouvert'}</span>
+
+              <!-- Dynamic Real-Time Open/Closed Badge -->
+              <span class="text-xs font-extrabold px-3 py-0.5 rounded-full border ${statusBadgeClass}">
+                ${isOpen ? '🟢' : '🔴'} ${statusText}
+              </span>
             </div>
+
             <p class="text-xs sm:text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-3">
               <span><i class="fa-solid fa-location-dot text-emerald-600 me-1"></i> ${currentStore.neighborhood}, Bouskoura</span>
               <span><i class="fa-solid fa-phone text-slate-400 me-1"></i> ${currentStore.phone}</span>
+              <span><i class="fa-solid fa-clock text-emerald-600 me-1"></i> ${currentStore.opening_time || '09:00'} - ${currentStore.closing_time || '23:00'} (${currentStore.opening_days || '7j/7'})</span>
             </p>
             ${currentStore.description ? `<p class="text-xs text-slate-600 mt-2 max-w-2xl leading-relaxed">${currentStore.description}</p>` : ''}
           </div>
         </div>
       </div>
+
+      <!-- Closed Store Banner Alert if store is currently closed -->
+      ${!isOpen ? `
+        <div class="bg-red-50 border border-red-200 text-red-800 p-4 rounded-2xl mb-6 flex items-center space-x-3 ${isAr ? 'space-x-reverse text-right' : 'text-left'}">
+          <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-lg shrink-0">
+            <i class="fa-solid fa-store-slash"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs uppercase tracking-wider">${isAr ? 'المتجر مغلق حالياً' : 'Boutique Actuellement Fermée'}</h4>
+            <p class="text-xs text-red-700 mt-0.5">${statusText}. ${isAr ? 'يمكنك تصفح قائمة الطعام وإضافة الطلبات للسلة.' : 'Vous pouvez parcourir le menu et préparer votre panier.'}</p>
+          </div>
+        </div>
+      ` : ''}
 
       <!-- Quick Menu Section Navigation Filter Pills -->
       ${sectionNames.length > 1 ? `
@@ -279,11 +308,14 @@ function openEditStoreSettingsModal() {
     modal = createEditStoreSettingsModalElement();
   }
 
-  document.getElementById('editStoreName').value = currentStore.name;
-  document.getElementById('editStorePhone').value = currentStore.phone;
-  document.getElementById('editStoreFee').value = currentStore.delivery_fee;
+  document.getElementById('editStoreName').value = currentStore.name || '';
+  document.getElementById('editStorePhone').value = currentStore.phone || '';
+  document.getElementById('editStoreFee').value = currentStore.delivery_fee || 10;
   document.getElementById('editStoreDesc').value = currentStore.description || '';
-  document.getElementById('editStoreNeighborhood').value = currentStore.neighborhood;
+  document.getElementById('editStoreNeighborhood').value = currentStore.neighborhood || 'Ville Verte';
+  if (document.getElementById('editStoreOpeningTime')) document.getElementById('editStoreOpeningTime').value = currentStore.opening_time || '09:00';
+  if (document.getElementById('editStoreClosingTime')) document.getElementById('editStoreClosingTime').value = currentStore.closing_time || '23:00';
+  if (document.getElementById('editStoreDays')) document.getElementById('editStoreDays').value = currentStore.opening_days || '7j/7';
 
   modal.classList.remove('hidden');
 }
@@ -318,9 +350,29 @@ function createEditStoreSettingsModalElement() {
             <input type="text" id="editStorePhone" name="phone" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'مصاريف التوصيل' : 'Frais de livraison'}</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'مصاريف التوصيل' : 'Frais de livraison (DH)'}</label>
             <input type="number" id="editStoreFee" name="delivery_fee" step="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
           </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">⏰ ${isAr ? 'وقت الافتتاح' : 'Heure d\'Ouverture'}</label>
+            <input type="time" id="editStoreOpeningTime" name="opening_time" value="09:00" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-emerald-600">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">🌙 ${isAr ? 'وقت الإغلاق' : 'Heure de Fermeture'}</label>
+            <input type="time" id="editStoreClosingTime" name="closing_time" value="23:00" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-red-600">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">📅 ${isAr ? 'أيام العمل' : 'Jours d\'ouverture'}</label>
+          <select id="editStoreDays" name="opening_days" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+            <option value="7j/7">Tous les jours (7j/7)</option>
+            <option value="Lun - Sam">Lundi au Samedi (6j/7)</option>
+            <option value="Lun - Ven">Lundi au Vendredi</option>
+          </select>
         </div>
 
         <div>
