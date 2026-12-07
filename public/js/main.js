@@ -1,4 +1,4 @@
-// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav & Store Closed Guard
+// Main JavaScript Utility, i18n, Cart System, PWA Integration, Mobile Bottom Nav & Floating PC Bottom-Right Cart Button
 
 const translations = {
   fr: {
@@ -147,6 +147,7 @@ function setLanguage(lang) {
   document.dir = lang === 'ar' ? 'rtl' : 'ltr';
   updateDOMTranslations();
   renderMobileBottomNav();
+  renderFloatingDesktopCartBtn();
   window.dispatchEvent(new CustomEvent('langChanged', { detail: lang }));
 }
 
@@ -281,6 +282,38 @@ function toggleMobileSearchFilters() {
   }
   if (foodPills) {
     foodPills.classList.toggle('hidden');
+  }
+}
+
+// FLOATING DESKTOP BOTTOM-RIGHT CART BUTTON (PC Version)
+function renderFloatingDesktopCartBtn() {
+  let btn = document.getElementById('floatingDesktopCartBtn');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'floatingDesktopCartBtn';
+    btn.onclick = openCartDrawer;
+    btn.className = 'fixed bottom-6 right-6 z-40 hidden sm:flex items-center space-x-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-3 rounded-full shadow-2xl transition transform hover:scale-105 border border-emerald-500/50';
+    document.body.appendChild(btn);
+  }
+
+  const totalCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const curr = getCurrencySymbol();
+  const isAr = currentLang === 'ar';
+
+  if (totalCount > 0) {
+    btn.innerHTML = `
+      <div class="relative flex items-center">
+        <i class="fa-solid fa-cart-shopping text-lg me-1"></i>
+        <span class="bg-white text-emerald-800 text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center ms-1">${totalCount}</span>
+      </div>
+      <span class="text-xs font-bold">${isAr ? 'السلة' : 'Mon Panier'} (${subtotal.toLocaleString()} ${curr})</span>
+    `;
+    btn.classList.remove('hidden');
+    btn.classList.add('sm:flex');
+  } else {
+    btn.classList.add('hidden');
+    btn.classList.remove('sm:flex');
   }
 }
 
@@ -716,6 +749,7 @@ function executeAddToCart(store, item, selectedOpts = []) {
   saveCart();
   updateCartBadge();
   renderMobileBottomNav();
+  renderFloatingDesktopCartBtn();
 
   const successMsg = currentLang === 'ar'
     ? `🛒 تمت إضافة "${item.title}" إلى السلة بنجاح!`
@@ -808,6 +842,7 @@ function removeFromCart(itemId) {
   saveCart();
   updateCartBadge();
   renderMobileBottomNav();
+  renderFloatingDesktopCartBtn();
   renderCartDrawer();
 }
 
@@ -821,6 +856,7 @@ function updateCartQuantity(itemId, delta) {
       saveCart();
       updateCartBadge();
       renderMobileBottomNav();
+      renderFloatingDesktopCartBtn();
       renderCartDrawer();
     }
   }
@@ -850,6 +886,8 @@ function updateCartBadge() {
       cartBtn.classList.remove('sm:flex');
     }
   }
+
+  renderFloatingDesktopCartBtn();
 }
 
 function renderCartDrawer() {
@@ -874,7 +912,7 @@ function renderCartDrawer() {
     return;
   }
 
-  // Check if store is open (supports computed_is_open and is_open)
+  // Check if store is open
   const isStoreOpen = cart.store ? (cart.store.computed_is_open === 1 || cart.store.computed_is_open === undefined) && cart.store.is_open !== 0 : true;
 
   if (storeNameEl) storeNameEl.textContent = cart.store ? cart.store.name : '';
@@ -1008,6 +1046,7 @@ async function submitDeliveryOrder() {
       saveCart();
       updateCartBadge();
       renderMobileBottomNav();
+      renderFloatingDesktopCartBtn();
       closeCartDrawer();
     } else {
       showAlert(data.message, 'error');
@@ -1045,6 +1084,7 @@ document.addEventListener('DOMContentLoaded', () => {
   checkAuthStatus();
   updateCartBadge();
   renderMobileBottomNav();
+  renderFloatingDesktopCartBtn();
 
   const langBtn = document.getElementById('langToggleBtn');
   if (langBtn) {
