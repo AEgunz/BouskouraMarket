@@ -208,45 +208,45 @@ function updateNavbarUI() {
 
   if (currentUser) {
     authNav.innerHTML = `
-      <a href="/post-ad.html" class="hidden sm:flex bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs items-center space-x-1 transition shadow-sm whitespace-nowrap">
-        <i class="fa-solid fa-plus me-1"></i> <span data-i18n="post_ad">${t('post_ad')}</span>
+      <a href="/post-ad.html" class="hidden sm:flex bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs items-center gap-1.5 transition shadow-sm whitespace-nowrap">
+        <i class="fa-solid fa-plus"></i> <span data-i18n="post_ad">${t('post_ad')}</span>
       </a>
 
       <div class="relative group inline-block">
-        <button onclick="toggleUserDropdown(event)" class="flex items-center space-x-1.5 text-slate-700 font-semibold text-xs py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 transition border border-slate-200/80 whitespace-nowrap">
+        <button onclick="toggleUserDropdown(event)" class="flex items-center gap-2 text-slate-700 font-semibold text-xs py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 transition border border-slate-200/80 whitespace-nowrap">
           <i class="fa-solid fa-circle-user text-base text-emerald-600"></i>
           <span>${currentUser.name}</span>
-          <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ms-1"></i>
+          <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
         </button>
 
         <div id="userDropdownMenu" class="absolute right-0 top-full pt-1 hidden group-hover:block z-50">
-          <div class="w-56 bg-white border border-slate-200 rounded-2xl shadow-xl py-1">
+          <div class="w-56 bg-white border border-slate-200 rounded-2xl shadow-xl py-1 text-left rtl:text-right">
             <div class="px-4 py-2 text-[11px] text-slate-400 border-b border-slate-100">
               <strong class="text-slate-700 block">${currentUser.name}</strong>
               ${currentUser.phone} (${currentUser.neighborhood})
             </div>
 
-            <a href="/my-ads.html" class="flex items-center px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">
-              <i class="fa-solid fa-layer-group me-2 text-emerald-600"></i> <span data-i18n="my_ads">${t('my_ads')}</span>
+            <a href="/my-ads.html" class="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">
+              <i class="fa-solid fa-layer-group text-emerald-600"></i> <span data-i18n="my_ads">${t('my_ads')}</span>
             </a>
 
-            <a href="/chat.html" class="flex items-center px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">
-              <i class="fa-regular fa-comments me-2 text-emerald-600"></i> <span data-i18n="messages">${t('messages')}</span>
+            <a href="/chat.html" class="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">
+              <i class="fa-regular fa-comments text-emerald-600"></i> <span data-i18n="messages">${t('messages')}</span>
             </a>
 
-            <a href="/store.html?action=create" class="flex items-center px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">
-              <i class="fa-solid fa-store me-2 text-amber-500"></i> <span data-i18n="open_store">${t('open_store')}</span>
+            <a href="/store.html?action=create" class="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">
+              <i class="fa-solid fa-store text-amber-500"></i> <span data-i18n="open_store">${t('open_store')}</span>
             </a>
 
             ${currentUser.role === 'admin' ? `
-              <a href="/admin.html" class="flex items-center px-4 py-2 text-xs font-bold text-purple-700 hover:bg-purple-50">
-                <i class="fa-solid fa-shield-halved me-2 text-purple-600"></i> <span data-i18n="admin_panel">${t('admin_panel')}</span>
+              <a href="/admin.html" class="flex items-center gap-2 px-4 py-2 text-xs font-bold text-purple-700 hover:bg-purple-50">
+                <i class="fa-solid fa-shield-halved text-purple-600"></i> <span data-i18n="admin_panel">${t('admin_panel')}</span>
               </a>
             ` : ''}
 
             <div class="border-t border-slate-100 mt-1"></div>
-            <button onclick="handleLogout()" class="w-full text-left px-4 py-2 text-xs text-red-600 font-semibold hover:bg-red-50 flex items-center">
-              <i class="fa-solid fa-arrow-right-from-bracket me-2"></i> <span data-i18n="logout">${t('logout')}</span>
+            <button onclick="handleLogout()" class="w-full text-left rtl:text-right px-4 py-2 text-xs text-red-600 font-semibold hover:bg-red-50 flex items-center gap-2">
+              <i class="fa-solid fa-arrow-right-from-bracket"></i> <span data-i18n="logout">${t('logout')}</span>
             </button>
           </div>
         </div>
@@ -299,7 +299,7 @@ function renderPcFloatingMessagesBtn() {
     btn = document.createElement('a');
     btn.id = 'floatingDesktopMsgBtn';
     btn.href = '/chat.html';
-    btn.className = 'fixed bottom-6 left-6 z-40 hidden sm:flex items-center space-x-2.5 bg-slate-900 hover:bg-black text-white font-extrabold px-4 py-3 rounded-full shadow-2xl transition transform hover:scale-105 border border-slate-700/80 fade-in';
+    btn.className = 'fixed bottom-6 left-6 z-40 hidden sm:flex items-center gap-2 bg-slate-900 hover:bg-black text-white font-extrabold px-4 py-3 rounded-full shadow-2xl transition transform hover:scale-105 border border-slate-700/80 fade-in';
     document.body.appendChild(btn);
   }
 
@@ -320,7 +320,7 @@ function renderFloatingDesktopCartBtn() {
     btn = document.createElement('button');
     btn.id = 'floatingDesktopCartBtn';
     btn.onclick = openCartDrawer;
-    btn.className = 'fixed bottom-6 right-6 z-40 hidden sm:flex items-center space-x-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-3 rounded-full shadow-2xl transition transform hover:scale-105 border border-emerald-500/50';
+    btn.className = 'fixed bottom-6 right-6 z-40 hidden sm:flex items-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-3 rounded-full shadow-2xl transition transform hover:scale-105 border border-emerald-500/50';
     document.body.appendChild(btn);
   }
 
@@ -465,7 +465,7 @@ function createReportModalElement() {
   modalDiv.innerHTML = `
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in ${currentLang === 'ar' ? 'text-right' : 'text-left'}">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-        <div class="flex items-center space-x-2 ${currentLang === 'ar' ? 'space-x-reverse' : ''}">
+        <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center font-bold">
             <i class="fa-solid fa-flag"></i>
           </div>
@@ -478,23 +478,23 @@ function createReportModalElement() {
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">${t('report_reason_label')}</label>
           <div class="space-y-2 text-xs">
-            <label class="flex items-center space-x-2 ${currentLang === 'ar' ? 'space-x-reverse' : ''} p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
               <input type="radio" name="reportReason" value="${t('report_r1')}" checked class="text-emerald-600">
               <span>${t('report_r1')}</span>
             </label>
-            <label class="flex items-center space-x-2 ${currentLang === 'ar' ? 'space-x-reverse' : ''} p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
               <input type="radio" name="reportReason" value="${t('report_r2')}" class="text-emerald-600">
               <span>${t('report_r2')}</span>
             </label>
-            <label class="flex items-center space-x-2 ${currentLang === 'ar' ? 'space-x-reverse' : ''} p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
               <input type="radio" name="reportReason" value="${t('report_r3')}" class="text-emerald-600">
               <span>${t('report_r3')}</span>
             </label>
-            <label class="flex items-center space-x-2 ${currentLang === 'ar' ? 'space-x-reverse' : ''} p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
               <input type="radio" name="reportReason" value="${t('report_r4')}" class="text-emerald-600">
               <span>${t('report_r4')}</span>
             </label>
-            <label class="flex items-center space-x-2 ${currentLang === 'ar' ? 'space-x-reverse' : ''} p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer font-semibold text-slate-800">
               <input type="radio" name="reportReason" value="${t('report_r5')}" class="text-emerald-600">
               <span>${t('report_r5')}</span>
             </label>
@@ -684,7 +684,7 @@ function openCustomizeModal(store, item) {
           <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
             ${item.options.map((opt, idx) => `
               <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-                <div class="flex items-center space-x-2.5 ${isAr ? 'space-x-reverse' : ''}">
+                <div class="flex items-center gap-2.5">
                   <input type="checkbox" name="extra_opt" value="${idx}" class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500">
                   ${opt.image ? `<img src="${opt.image}" class="w-8 h-8 rounded-lg object-cover">` : ''}
                   <span class="text-xs font-semibold text-slate-800">${opt.name}</span>
@@ -807,7 +807,7 @@ function renderCartDrawerContent() {
         <p class="text-xs font-extrabold text-emerald-600 mt-0.5">${item.price.toLocaleString()} ${curr}</p>
       </div>
 
-      <div class="flex items-center space-x-1.5 ${isAr ? 'space-x-reverse' : ''}">
+      <div class="flex items-center gap-1.5">
         <button onclick="updateCartQuantity(${idx}, -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs flex items-center justify-center">-</button>
         <span class="text-xs font-black text-slate-800 px-1">${item.quantity}</span>
         <button onclick="updateCartQuantity(${idx}, 1)" class="w-6 h-6 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center">+</button>

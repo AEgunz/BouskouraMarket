@@ -1,4 +1,4 @@
-// My Ads & Products Management JavaScript Logic with 2 Cards Per Line Mobile Grid & Super Admin Controls
+// My Ads & Products Management JavaScript Logic with 2 Cards Per Line Mobile Grid
 
 let myListingsCache = [];
 
@@ -24,46 +24,6 @@ async function loadMyStoreCard() {
   const container = document.getElementById('myStoreContainer');
   if (!container) return;
 
-  const isAdmin = currentUser && currentUser.role === 'admin';
-
-  if (isAdmin) {
-    try {
-      const storesRes = await fetch('/api/admin/stores');
-      const storesData = await storesRes.json();
-      const allStores = storesData.success ? storesData.stores : [];
-      const isAr = currentLang === 'ar';
-
-      container.innerHTML = `
-        <div class="bg-gradient-to-r from-purple-950 via-slate-900 to-purple-900 text-white rounded-2xl p-6 shadow-xl border border-purple-700/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div class="flex items-center space-x-3.5">
-            <div class="w-14 h-14 rounded-2xl bg-amber-400 text-purple-950 flex items-center justify-center font-black text-2xl shadow-lg shrink-0">
-              👑
-            </div>
-            <div>
-              <div class="flex items-center space-x-2">
-                <h3 class="font-black text-xl text-white">${isAr ? 'لوحة المسؤول الفائق (Super Admin)' : 'Mode Super Administrateur Platform'}</h3>
-                <span class="bg-amber-400 text-purple-950 font-black text-[10px] px-2.5 py-0.5 rounded-full">FULL POWER ACCESS</span>
-              </div>
-              <p class="text-xs text-purple-200 mt-1">${isAr ? 'لديك صلاحية الوصول لكافة متاجر وإعلانات بوسكورة وتعديلها مباشرة' : 'Vous avez l\'accès complet pour gérer, modifier et administrer toutes les boutiques de Bouskoura'}</p>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-            <select onchange="if(this.value) window.location.href='/dashboard-vendor.html?store_id=' + this.value" class="bg-purple-900/90 text-white border border-purple-500 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none flex-1 md:flex-initial">
-              <option value="">-- ${isAr ? 'اختر متجراً لإدارته كمسؤول' : 'Sélectionner une boutique à gérer'} --</option>
-              ${allStores.map(s => `<option value="${s.id}">🏪 ${s.name} (${s.neighborhood})</option>`).join('')}
-            </select>
-
-            <a href="/admin.html" class="bg-amber-400 hover:bg-amber-500 text-purple-950 font-black text-xs px-4 py-2 rounded-xl shadow transition whitespace-nowrap">
-              <i class="fa-solid fa-shield-halved me-1"></i> ${isAr ? 'لوحة التحكم الكاملة' : 'Panneau de Contrôle Admin'}
-            </a>
-          </div>
-        </div>
-      `;
-      return;
-    } catch (e) {}
-  }
-
   try {
     const res = await fetch('/api/stores/my-store');
     const data = await res.json();
@@ -72,10 +32,10 @@ async function loadMyStoreCard() {
       const store = data.store;
       container.innerHTML = `
         <div class="bg-gradient-to-r from-emerald-900 to-teal-800 text-white rounded-2xl p-6 shadow-md border border-emerald-700/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div class="flex items-center space-x-4">
+          <div class="flex items-center gap-4">
             <img src="${store.logo || 'https://via.placeholder.com/100'}" class="w-16 h-16 rounded-2xl object-cover border-2 border-white/80 shadow">
             <div>
-              <div class="flex items-center space-x-2">
+              <div class="flex items-center gap-2">
                 <h3 class="font-extrabold text-xl text-white">${store.name}</h3>
                 <span class="bg-amber-400 text-slate-900 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase">${store.category_type || store.type}</span>
                 ${store.is_verified ? `<span class="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded"><i class="fa-solid fa-circle-check me-1"></i> Vérifié</span>` : ''}
@@ -97,7 +57,7 @@ async function loadMyStoreCard() {
     } else {
       container.innerHTML = `
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div class="flex items-center space-x-3">
+          <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg">
               <i class="fa-solid fa-store"></i>
             </div>
