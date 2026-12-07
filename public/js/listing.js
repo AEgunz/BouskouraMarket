@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Brands Carousel Across All Categories & Clean Store Cards Focus
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Clean Top Promo Carousel Across All Categories & Tab Switch Reset
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -49,6 +49,13 @@ function switchMarketplaceTab(mode) {
   activeMode = mode;
   window.currentSelectedFoodCategory = '';
 
+  const categorySelect = document.getElementById('categorySelect');
+  const searchInput = document.getElementById('searchInput');
+  const conditionSelect = document.getElementById('conditionSelect');
+  if (categorySelect) categorySelect.value = '';
+  if (searchInput) searchInput.value = '';
+  if (conditionSelect) conditionSelect.value = '';
+
   const tabs = ['classifieds', 'food', 'groceries', 'pharmacy'];
   tabs.forEach(tMode => {
     const b = document.getElementById(`tabBtn-${tMode}`);
@@ -88,7 +95,7 @@ function renderQuickFilterPills() {
     { id: 'promo', label: isAr ? '🏷️ تخفيضات وعروض %' : '🏷️ Offres & Promos %' },
     { id: '1', label: isAr ? '💻 إلكترونيات' : '💻 Électronique' },
     { id: '2', label: isAr ? '🚗 سيارات' : '🚗 Véhicules' },
-    { id: '3', label: isAr ? '🛋️ أثاث' : '🛋️ Meubles' },
+    { id: '3', label: isAr ? '<ctrl42> أثاث' : '🛋️ Meubles' },
     { id: '4', label: isAr ? '👕 موضة' : '👕 Mode' },
     { id: '8', label: isAr ? '🍔 مطاعم' : '🍔 Restos & Food' },
     { id: '9', label: isAr ? '🛒 بقالة' : '🛒 Épicerie' },
@@ -306,16 +313,15 @@ async function loadStoresAndProducts(type, queryParams) {
 
       if (featuredProducts.length > 0) {
         const stripTitle = targetType === 'food'
-          ? (isAr ? '🔥 أفضل الوجبات والعروض الكبرى (Top Brands & Big Savings)' : '🔥 Top Brands & Big Savings Food Strip')
+          ? (isAr ? '🔥 أفضل الوجبات والتخفيضات الكبرى' : '🔥 Meilleures Offres & Grandes Économies')
           : (targetType === 'pharmacy'
-            ? (isAr ? '🔥 أفضل الماركات وعروض الصيدلية (Top Brands & Parapharmacie)' : '🔥 Top Brands & Parapharmacie Offers')
-            : (isAr ? '🔥 عروض البقالة والتوفير الكبير (Top Brands & Épicerie)' : '🔥 Top Brands & Épicerie Deals'));
+            ? (isAr ? '🔥 أفضل عروض الصيدلية والبارافارماسي' : '🔥 Offres Vedettes Pharmacie & Soins')
+            : (isAr ? '🔥 عروض البقالة والتوفير الكبير' : '🔥 Offres Vedettes Épicerie & Hanout'));
 
         html += `
           <div class="col-span-full mb-6">
             <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
               <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''}">
-                <span class="text-xl">🔥</span>
                 <div>
                   <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${stripTitle}</h3>
                   <p class="text-[11px] text-slate-500">${isAr ? 'عروض حصرية مع تخفيضات مباشرة' : 'Offres vedettes et réductions exclusives'}</p>
@@ -333,7 +339,7 @@ async function loadStoresAndProducts(type, queryParams) {
         `;
       }
 
-      // 2. STORES LIST GRID ABOVE EVERYTHING
+      // 2. STORES LIST GRID
       const storeSectionTitle = targetType === 'food'
         ? (isAr ? 'مطاعم ومحلات الأكل في بوسكورة' : 'Restos & Snacks à Bouskoura')
         : (targetType === 'pharmacy'

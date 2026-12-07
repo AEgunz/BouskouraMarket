@@ -302,9 +302,12 @@ async function initDatabase() {
       [2, 1, null, 'classified', 'Salon Marocain complet 3 Tsedras', 'Tsedras avec matelas de qualité et tissu brodé beige et or.', 4500.00, 5200.00, 'Occasion', 3, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600"]', null, 'approved'],
       [101, 2, 1, 'store_product', 'Tacos Poulet Double Fromage XL', 'Tacos garni de poulet mariné, frites et sauce gruyère maison.', 45.00, 55.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600"]', '[{"name":"Sauce Algérienne","price":0},{"name":"Sauce Samouraï","price":0},{"name":"Extra Fromage Gruyère","price":5},{"name":"Supplément Oignons","price":3}]', 'approved'],
       [102, 2, 1, 'store_product', 'Pizza Royale Feu de Bois', 'Sauce tomate fraiche, mozzarella, viande hachée, champignons et olives.', 65.00, 80.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600"]', '[{"name":"Taille XL (+15 MAD)","price":15},{"name":"Extra Mozzarella","price":7},{"name":"Champignons Frais","price":5}]', 'approved'],
-      [103, 3, 2, 'store_product', 'Pack Lait & Fromage Beldi', 'Pack petit-déjeuner: 2L de lait frais + 250g fromage beldi.', 35.00, 42.00, 'Neuf', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1528751014936-863e6e7a319c?w=600"]', null, 'approved'],
-      [104, 4, 3, 'store_product', 'Crème Hydratante Apaisante 50ml', 'Soin peaux sensibles à l\'eau thermale.', 120.00, 150.00, 'Neuf', 10, 'Victoria', '["https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600"]', null, 'approved'],
-      [105, 5, 4, 'store_product', 'T-Shirt Personnalisé avec Votre Logo/Photo', 'Impression HD couleur haute résistance sur coton 100%. Envoyez votre image au panier !', 85.00, 110.00, 'Neuf', 12, 'Ennassr', '["https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600"]', '[{"name":"Taille M","price":0},{"name":"Taille L","price":0},{"name":"Taille XL (+10 MAD)","price":10},{"name":"Impression Recto-Verso (+20 MAD)","price":20}]', 'approved']
+      [103, 3, 2, 'store_product', 'Pack Lait & Fromage Beldi', 'Pack petit-déjeuner: 2L de lait frais + 250g fromage beldi.', 35.00, 42.00, 'Produits Laitiers', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1528751014936-863e6e7a319c?w=600"]', null, 'approved'],
+      [106, 3, 2, 'store_product', 'Huile d\'Olive Beldi Vierge 1 Litre', 'Huile d\'olive pure de première pression à froid, terroir marocain.', 75.00, 90.00, 'Épicerie Salée', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=600"]', null, 'approved'],
+      [107, 3, 2, 'store_product', 'Pack Eau Minérale Sidi Ali 6x1.5L', 'Pack de 6 bouteilles d\'eau minérale naturelle Sidi Ali.', 32.00, 38.00, 'Boissons & Eaux', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=600"]', null, 'approved'],
+      [108, 3, 2, 'store_product', 'Couscous Dari Fin 1kg', 'Semoule de couscous fin de qualité supérieure.', 14.00, 18.00, 'Épicerie Salée', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1586201375761-83865001e31c?w=600"]', null, 'approved'],
+      [104, 4, 3, 'store_product', 'Crème Hydratante Apaisante 50ml', 'Soin peaux sensibles à l\'eau thermale.', 120.00, 150.00, 'Soins & Cosmétiques', 10, 'Victoria', '["https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600"]', null, 'approved'],
+      [105, 5, 4, 'store_product', 'T-Shirt Personnalisé avec Votre Logo/Photo', 'Impression HD couleur haute résistance sur coton 100%. Envoyez votre image au panier !', 85.00, 110.00, 'Textile & Mode', 12, 'Ennassr', '["https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600"]', '[{"name":"Taille M","price":0},{"name":"Taille L","price":0},{"name":"Taille XL (+10 MAD)","price":10},{"name":"Impression Recto-Verso (+20 MAD)","price":20}]', 'approved']
     ];
 
     for (const item of storeItemsSeed) {
@@ -314,7 +317,7 @@ async function initDatabase() {
       );
     }
 
-    console.log('[DB] SQLite Database with Operating Hours, Cover photos & Store Category Fixes ready.');
+    console.log('[DB] SQLite Database with Operating Hours, Cover photos & Grocery Seed Items ready.');
   }
 }
 

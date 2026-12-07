@@ -1,4 +1,4 @@
-// Vendor Dashboard JavaScript Logic, Dynamic Store Categories, Interactive Promo Toggle & Operating Hours Manager
+// Vendor Dashboard JavaScript Logic, Dynamic Store Categories, Interactive Promo Toggle, Selective Options Builder & Operating Hours Manager
 
 let myStore = null;
 window.vendorProductsCache = [];
@@ -139,7 +139,7 @@ function getCategoryOptionsForStore(storeType) {
     { val: 'Paninis', label: isAr ? '🥖 بانيني' : '🥖 Paninis' },
     { val: 'Grillades', label: isAr ? '🥩 مشويات' : '🥩 Grillades' },
     { val: 'Plats Marocains', label: isAr ? '🍲 طواجن وأطباق مغربية' : '🍲 Plats Marocains' },
-    { val: 'Sushis', label: isAr ? '🍣 سوشي' : '🍣 Sushis' },
+    { val: 'Sushis', label: isAr ? '<ctrl42> سوشي' : '🍣 Sushis' },
     { val: 'Crêpes', label: isAr ? '🥞 كريب' : '🥞 Crêpes' },
     { val: 'Gaufres', label: isAr ? 'وافل 🧇' : '🧇 Gaufres' },
     { val: 'Petit Déjeuner', label: isAr ? '🍳 فطور الصباح' : '🍳 Petit Déjeuner' },
@@ -153,16 +153,19 @@ function populateVendorModalCategoryDropdown(selectId, storeType, selectedVal = 
   if (!select) return;
 
   const options = getCategoryOptionsForStore(storeType);
+  const effectiveSelected = selectedVal || (options.length > 0 ? options[0].val : '');
+
   select.innerHTML = options.map(opt => `
-    <option value="${opt.val}" ${selectedVal === opt.val ? 'selected' : ''}>${opt.label}</option>
+    <option value="${opt.val}" ${effectiveSelected === opt.val ? 'selected' : ''}>${opt.label}</option>
   `).join('');
 }
 
 async function loadMyStore(reqStoreId = null) {
   try {
+    const ts = Date.now();
     const url = (reqStoreId && currentUser && currentUser.role === 'admin')
-      ? `/api/stores/my-store?store_id=${reqStoreId}`
-      : '/api/stores/my-store';
+      ? `/api/stores/my-store?store_id=${reqStoreId}&_t=${ts}`
+      : `/api/stores/my-store?_t=${ts}`;
 
     const res = await fetch(url);
     const data = await res.json();
@@ -191,7 +194,7 @@ async function loadMyStore(reqStoreId = null) {
       loadVendorOrders(myStore.id);
       loadVendorProducts(myStore.id);
     } else {
-      const allRes = await fetch('/api/stores');
+      const allRes = await fetch(`/api/stores?_t=${ts}`);
       const allData = await allRes.json();
       if (allData.success && allData.stores.length > 0) {
         myStore = allData.stores[0];
@@ -524,9 +527,23 @@ function openAddProductModal() {
   const modal = document.getElementById('addProductModal');
   const container = document.getElementById('optionsListContainer');
 
+  const storeCatType = (myStore ? (myStore.category_type || myStore.type) : 'food').toLowerCase();
+  const optionsSectionBox = document.getElementById('vendorAddOptionsSection');
+
   if (myStore) {
-    populateVendorModalCategoryDropdown('vendorAddCategorySelect', myStore.category_type || myStore.type);
+    populateVendorModalCategoryDropdown('vendorAddCategorySelect', storeCatType);
   }
+
+  // Show options section ONLY for food/restaurant stores
+  if (optionsSectionBox) {
+    if (storeCatType === 'food') {
+      optionsSectionBox.classList.remove('hidden');
+    } else {
+      optionsSectionBox.classList.add('hidden');
+    }
+  }
+
+  if (container) container.innerHTML = '';
 
   const promoToggle = document.getElementById('addPromoToggle');
   const promoBox = document.getElementById('addPromoFieldBox');
@@ -536,12 +553,6 @@ function openAddProductModal() {
   if (origInput) origInput.value = '';
   calculateAddModalDiscount();
 
-  if (container && container.children.length === 0) {
-    const isGrocery = myStore && (myStore.category_type === 'grocery' || myStore.type === 'grocery');
-    if (!isGrocery) {
-      addOptionRow('Sauce Algérienne', '0');
-    }
-  }
   if (modal) modal.classList.remove('hidden');
 }
 
@@ -553,6 +564,9 @@ function closeAddProductModal() {
 function openEditVendorProductModal(productId) {
   const p = window.vendorProductsCache.find(item => item.id === productId);
   if (!p) return;
+
+  const storeCatType = (myStore ? (myStore.category_type || myStore.type) : 'food').toLowerCase();
+  const editOptionsSectionBox = document.getElementById('vendorEditOptionsSection');
 
   document.getElementById('editProdId').value = p.id;
   document.getElementById('editProdTitle').value = p.title;
@@ -580,13 +594,22 @@ function openEditVendorProductModal(productId) {
   calculateEditModalDiscount();
 
   if (myStore) {
-    populateVendorModalCategoryDropdown('editProdSection', myStore.category_type || myStore.type, p.condition_type);
+    populateVendorModalCategoryDropdown('editProdSection', storeCatType, p.condition_type);
   }
 
   const container = document.getElementById('editOptionsListContainer');
   container.innerHTML = '';
 
-  if (p.options && Array.isArray(p.options) && p.options.length > 0) {
+  const hasOptions = p.options && Array.isArray(p.options) && p.options.length > 0;
+  if (editOptionsSectionBox) {
+    if (storeCatType === 'food' || hasOptions) {
+      editOptionsSectionBox.classList.remove('hidden');
+    } else {
+      editOptionsSectionBox.classList.add('hidden');
+    }
+  }
+
+  if (hasOptions) {
     p.options.forEach(opt => addEditOptionRow(opt.name, opt.price));
   }
 
