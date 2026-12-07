@@ -77,7 +77,7 @@ exports.getCategories = async (req, res) => {
 // Create Listing
 exports.createListing = async (req, res) => {
   try {
-    const { title, description, price, condition_type, category_id, neighborhood } = req.body;
+    const { title, description, price, original_price, condition_type, category_id, neighborhood } = req.body;
     const userId = req.user.id;
     const images = req.processedImages || [];
 
@@ -89,10 +89,12 @@ exports.createListing = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Veuillez ajouter au moins une photo pour votre annonce.' });
     }
 
+    const origPriceVal = original_price && parseFloat(original_price) > parseFloat(price) ? parseFloat(original_price) : null;
+
     const [result] = await db.query(
-      `INSERT INTO listings (user_id, listing_type, title, description, price, condition_type, category_id, neighborhood, images, status)
+      `INSERT INTO listings (user_id, listing_type, title, description, price, original_price, condition_type, category_id, neighborhood, images, status)
        VALUES (?, 'classified', ?, ?, ?, ?, ?, ?, ?, 'approved')`,
-      [userId, title.trim(), description.trim(), parseFloat(price), condition_type, parseInt(category_id), neighborhood.trim(), JSON.stringify(images)]
+      [userId, title.trim(), description.trim(), parseFloat(price), origPriceVal, condition_type, parseInt(category_id), neighborhood.trim(), JSON.stringify(images)]
     );
 
     res.status(201).json({
@@ -252,11 +254,11 @@ exports.getListingById = async (req, res) => {
   }
 };
 
-// Update listing
+// Update listing (Supports Promo strikethrough original_price)
 exports.updateListing = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, price, condition_type, category_id, neighborhood, option_names, option_prices } = req.body;
+    const { title, description, price, original_price, condition_type, category_id, neighborhood, option_names, option_prices } = req.body;
     const userId = req.user.id;
     const userRole = req.user.role;
 
@@ -298,14 +300,17 @@ exports.updateListing = async (req, res) => {
       ? JSON.stringify(optionsFormatted)
       : optionsFormatted;
 
+    const origPriceVal = original_price && parseFloat(original_price) > parseFloat(price) ? parseFloat(original_price) : null;
+
     await db.query(`
       UPDATE listings
-      SET title = ?, description = ?, price = ?, condition_type = ?, category_id = ?, neighborhood = ?, images = ?, options = ?
+      SET title = ?, description = ?, price = ?, original_price = ?, condition_type = ?, category_id = ?, neighborhood = ?, images = ?, options = ?
       WHERE id = ?
     `, [
       title ? title.trim() : listing.title,
       description ? description.trim() : listing.description,
       price ? parseFloat(price) : listing.price,
+      origPriceVal,
       condition_type || listing.condition_type || 'Neuf',
       category_id ? parseInt(category_id) : listing.category_id,
       neighborhood ? neighborhood.trim() : listing.neighborhood,

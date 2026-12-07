@@ -1,4 +1,4 @@
-// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status & Settings
+// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices & Settings
 
 let currentStore = null;
 window.currentStoreProducts = [];
@@ -274,35 +274,55 @@ async function loadStoreProfile(storeId) {
               </h3>
 
               <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
-                ${groupedProducts[sName].map(p => `
-                  <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between p-2.5 sm:p-4">
-                    <div>
-                      <img src="${(p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/300'}" class="w-full aspect-[4/3] rounded-xl object-cover mb-2">
-                      <h3 class="font-bold text-slate-800 text-xs sm:text-base line-clamp-1">${p.title}</h3>
-                      <p class="text-[10px] sm:text-xs text-slate-500 line-clamp-2 mt-0.5 mb-2">${p.description}</p>
+                ${groupedProducts[sName].map(p => {
+                  const hasPromo = p.original_price && parseFloat(p.original_price) > parseFloat(p.price);
+                  const discountPercent = hasPromo ? Math.round(((parseFloat(p.original_price) - parseFloat(p.price)) / parseFloat(p.original_price)) * 100) : 0;
 
-                      ${p.options && p.options.length > 0 ? `
-                        <div class="mt-1 flex flex-wrap gap-1 mb-2">
-                          ${p.options.map(opt => `<span class="bg-amber-50 text-amber-800 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-amber-200/60">+ ${opt.name} ${opt.price > 0 ? `(${opt.price} ${curr})` : ''}</span>`).join('')}
+                  return `
+                    <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between p-2.5 sm:p-4">
+                      <div>
+                        <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 mb-2">
+                          <img src="${(p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/300'}" class="w-full h-full object-cover">
+                          ${hasPromo ? `
+                            <span class="absolute top-1.5 left-1.5 bg-red-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow">
+                              🏷️ -${discountPercent}% ${isAr ? 'تخفيض' : 'OFF'}
+                            </span>
+                          ` : ''}
                         </div>
-                      ` : ''}
-                    </div>
 
-                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span class="text-xs sm:text-lg font-extrabold text-emerald-600">${parseFloat(p.price).toLocaleString()} <span class="text-[9px] sm:text-xs">${curr}</span></span>
+                        <h3 class="font-bold text-slate-800 text-xs sm:text-base line-clamp-1">${p.title}</h3>
+                        <p class="text-[10px] sm:text-xs text-slate-500 line-clamp-2 mt-0.5 mb-2">${p.description}</p>
 
-                      ${isOpen ? `
-                        <button onclick="addStoreProductToCart(${p.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl shadow-sm transition flex items-center">
-                          <i class="fa-solid fa-plus me-1"></i> ${isAr ? 'أضف' : 'Ajouter'}
-                        </button>
-                      ` : `
-                        <button disabled title="${statusText}" class="bg-slate-200 text-slate-500 font-bold text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl cursor-not-allowed flex items-center">
-                          <i class="fa-solid fa-lock me-1"></i> ${isAr ? 'مغلق' : 'Fermé'}
-                        </button>
-                      `}
+                        ${p.options && p.options.length > 0 ? `
+                          <div class="mt-1 flex flex-wrap gap-1 mb-2">
+                            ${p.options.map(opt => `<span class="bg-amber-50 text-amber-800 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-amber-200/60">+ ${opt.name} ${opt.price > 0 ? `(${opt.price} ${curr})` : ''}</span>`).join('')}
+                          </div>
+                        ` : ''}
+                      </div>
+
+                      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <div class="flex items-center space-x-1.5">
+                          ${hasPromo ? `
+                            <span class="text-[10px] sm:text-xs font-bold text-slate-400 line-through me-1">${parseFloat(p.original_price).toLocaleString()}</span>
+                            <span class="text-xs sm:text-lg font-extrabold text-emerald-600">${parseFloat(p.price).toLocaleString()} <span class="text-[9px] sm:text-xs">${curr}</span></span>
+                          ` : `
+                            <span class="text-xs sm:text-lg font-extrabold text-emerald-600">${parseFloat(p.price).toLocaleString()} <span class="text-[9px] sm:text-xs">${curr}</span></span>
+                          `}
+                        </div>
+
+                        ${isOpen ? `
+                          <button onclick="addStoreProductToCart(${p.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl shadow-sm transition flex items-center">
+                            <i class="fa-solid fa-plus me-1"></i> ${isAr ? 'أضف' : 'Ajouter'}
+                          </button>
+                        ` : `
+                          <button disabled title="${statusText}" class="bg-slate-200 text-slate-500 font-bold text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl cursor-not-allowed flex items-center">
+                            <i class="fa-solid fa-lock me-1"></i> ${isAr ? 'مغلق' : 'Fermé'}
+                          </button>
+                        `}
+                      </div>
                     </div>
-                  </div>
-                `).join('')}
+                  `;
+                }).join('')}
               </div>
             </div>
           `).join('')}

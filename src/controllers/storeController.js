@@ -37,7 +37,7 @@ function computeStoreOpenStatus(store) {
   };
 }
 
-// Get approved stores with computed operating hours (Fetches ALL stores if no specific filter)
+// Get approved stores with computed operating hours
 exports.getStores = async (req, res) => {
   try {
     const { type, category_type, neighborhood, q } = req.query;
@@ -274,11 +274,11 @@ exports.toggleStoreOpenStatus = async (req, res) => {
   }
 };
 
-// Add product to store
+// Add product to store (Supports Strikethrough original_price Promo)
 exports.addStoreProduct = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, price, category_id, options, option_names, option_prices } = req.body;
+    const { title, description, price, original_price, category_id, options, option_names, option_prices } = req.body;
     const userId = req.user.id;
 
     const [stores] = await db.query('SELECT * FROM stores WHERE id = ?', [id]);
@@ -318,11 +318,12 @@ exports.addStoreProduct = async (req, res) => {
 
     const storeCatType = store.category_type || store.type || 'food';
     const defaultCatId = storeCatType === 'food' ? 8 : storeCatType === 'grocery' ? 9 : storeCatType === 'pharmacy' ? 10 : storeCatType === 'books' ? 11 : storeCatType === 'custom-print' ? 12 : 13;
+    const origPriceVal = original_price && parseFloat(original_price) > parseFloat(price) ? parseFloat(original_price) : null;
 
     const [result] = await db.query(
-      `INSERT INTO listings (user_id, store_id, listing_type, title, description, price, condition_type, category_id, neighborhood, images, options, status)
-       VALUES (?, ?, 'store_product', ?, ?, ?, 'Neuf', ?, ?, ?, ?, 'approved')`,
-      [userId, id, title.trim(), description.trim(), parseFloat(price), parseInt(category_id || defaultCatId), store.neighborhood, JSON.stringify(images), optionsFormatted]
+      `INSERT INTO listings (user_id, store_id, listing_type, title, description, price, original_price, condition_type, category_id, neighborhood, images, options, status)
+       VALUES (?, ?, 'store_product', ?, ?, ?, ?, 'Neuf', ?, ?, ?, ?, 'approved')`,
+      [userId, id, title.trim(), description.trim(), parseFloat(price), origPriceVal, parseInt(category_id || defaultCatId), store.neighborhood, JSON.stringify(images), optionsFormatted]
     );
 
     res.status(201).json({

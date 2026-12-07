@@ -70,6 +70,7 @@ async function initDatabase() {
     try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN store_id INT DEFAULT NULL;`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN listing_type VARCHAR(20) DEFAULT 'classified';`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN options JSON DEFAULT NULL;`); } catch(e){}
+    try { await mysqlPool.query(`ALTER TABLE listings ADD COLUMN original_price DECIMAL(10,2) DEFAULT NULL;`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN type VARCHAR(50) DEFAULT 'food';`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN category_type VARCHAR(50) DEFAULT 'food';`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN opening_time VARCHAR(10) DEFAULT '09:00';`); } catch(e){}
@@ -144,6 +145,7 @@ async function initDatabase() {
         title TEXT NOT NULL,
         description TEXT NOT NULL,
         price REAL NOT NULL,
+        original_price REAL DEFAULT NULL,
         condition_type TEXT DEFAULT 'Neuf',
         category_id INTEGER NOT NULL,
         neighborhood TEXT NOT NULL,
@@ -161,6 +163,7 @@ async function initDatabase() {
     try { await runSqliteQuery(`ALTER TABLE listings ADD COLUMN store_id INTEGER DEFAULT NULL;`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE listings ADD COLUMN listing_type TEXT DEFAULT 'classified';`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE listings ADD COLUMN options TEXT DEFAULT NULL;`); } catch(e){}
+    try { await runSqliteQuery(`ALTER TABLE listings ADD COLUMN original_price REAL DEFAULT NULL;`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN type TEXT DEFAULT 'food';`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN category_type TEXT DEFAULT 'food';`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN opening_time TEXT DEFAULT '09:00';`); } catch(e){}
@@ -291,23 +294,23 @@ async function initDatabase() {
     }
 
     const storeItemsSeed = [
-      [1, 1, null, 'classified', 'PC Portable Lenovo Core i7 16Go RAM', 'Très bon état, idéal pour travail et études.', 3200.00, 'Occasion', 1, 'Ville Verte', '["https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=600"]', null, 'approved'],
-      [2, 1, null, 'classified', 'Salon Marocain complet 3 Tsedras', 'Tsedras avec matelas de qualité et tissu brodé beige et or.', 4500.00, 'Occasion', 3, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600"]', null, 'approved'],
-      [101, 2, 1, 'store_product', 'Tacos Poulet Double Fromage XL', 'Tacos garni de poulet mariné, frites et sauce gruyère maison.', 45.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600"]', '[{"name":"Sauce Algérienne","price":0},{"name":"Sauce Samouraï","price":0},{"name":"Extra Fromage Gruyère","price":5},{"name":"Supplément Oignons","price":3}]', 'approved'],
-      [102, 2, 1, 'store_product', 'Pizza Royale Feu de Bois', 'Sauce tomate fraiche, mozzarella, viande hachée, champignons et olives.', 65.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600"]', '[{"name":"Taille XL (+15 MAD)","price":15},{"name":"Extra Mozzarella","price":7},{"name":"Champignons Frais","price":5}]', 'approved'],
-      [103, 3, 2, 'store_product', 'Pack Lait & Fromage Beldi', 'Pack petit-déjeuner: 2L de lait frais + 250g fromage beldi.', 35.00, 'Neuf', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1528751014936-863e6e7a319c?w=600"]', null, 'approved'],
-      [104, 4, 3, 'store_product', 'Crème Hydratante Apaisante 50ml', 'Soin peaux sensibles à l\'eau thermale.', 120.00, 'Neuf', 10, 'Victoria', '["https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600"]', null, 'approved'],
-      [105, 5, 4, 'store_product', 'T-Shirt Personnalisé avec Votre Logo/Photo', 'Impression HD couleur haute résistance sur coton 100%. Envoyez votre image au panier !', 85.00, 'Neuf', 12, 'Ennassr', '["https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600"]', '[{"name":"Taille M","price":0},{"name":"Taille L","price":0},{"name":"Taille XL (+10 MAD)","price":10},{"name":"Impression Recto-Verso (+20 MAD)","price":20}]', 'approved']
+      [1, 1, null, 'classified', 'PC Portable Lenovo Core i7 16Go RAM', 'Très bon état, idéal pour travail et études.', 3200.00, 3800.00, 'Occasion', 1, 'Ville Verte', '["https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=600"]', null, 'approved'],
+      [2, 1, null, 'classified', 'Salon Marocain complet 3 Tsedras', 'Tsedras avec matelas de qualité et tissu brodé beige et or.', 4500.00, 5200.00, 'Occasion', 3, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600"]', null, 'approved'],
+      [101, 2, 1, 'store_product', 'Tacos Poulet Double Fromage XL', 'Tacos garni de poulet mariné, frites et sauce gruyère maison.', 45.00, 55.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600"]', '[{"name":"Sauce Algérienne","price":0},{"name":"Sauce Samouraï","price":0},{"name":"Extra Fromage Gruyère","price":5},{"name":"Supplément Oignons","price":3}]', 'approved'],
+      [102, 2, 1, 'store_product', 'Pizza Royale Feu de Bois', 'Sauce tomate fraiche, mozzarella, viande hachée, champignons et olives.', 65.00, 80.00, 'Neuf', 8, 'Ville Verte', '["https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600"]', '[{"name":"Taille XL (+15 MAD)","price":15},{"name":"Extra Mozzarella","price":7},{"name":"Champignons Frais","price":5}]', 'approved'],
+      [103, 3, 2, 'store_product', 'Pack Lait & Fromage Beldi', 'Pack petit-déjeuner: 2L de lait frais + 250g fromage beldi.', 35.00, 42.00, 'Neuf', 9, 'Bouskoura Centre', '["https://images.unsplash.com/photo-1528751014936-863e6e7a319c?w=600"]', null, 'approved'],
+      [104, 4, 3, 'store_product', 'Crème Hydratante Apaisante 50ml', 'Soin peaux sensibles à l\'eau thermale.', 120.00, 150.00, 'Neuf', 10, 'Victoria', '["https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600"]', null, 'approved'],
+      [105, 5, 4, 'store_product', 'T-Shirt Personnalisé avec Votre Logo/Photo', 'Impression HD couleur haute résistance sur coton 100%. Envoyez votre image au panier !', 85.00, 110.00, 'Neuf', 12, 'Ennassr', '["https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600"]', '[{"name":"Taille M","price":0},{"name":"Taille L","price":0},{"name":"Taille XL (+10 MAD)","price":10},{"name":"Impression Recto-Verso (+20 MAD)","price":20}]', 'approved']
     ];
 
     for (const item of storeItemsSeed) {
       await runSqliteQuery(
-        `INSERT OR IGNORE INTO listings (id, user_id, store_id, listing_type, title, description, price, condition_type, category_id, neighborhood, images, options, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR IGNORE INTO listings (id, user_id, store_id, listing_type, title, description, price, original_price, condition_type, category_id, neighborhood, images, options, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         item
       );
     }
 
-    console.log('[DB] SQLite Database with Operating Hours & Cover photos ready.');
+    console.log('[DB] SQLite Database with Operating Hours, Cover photos & Promo Strikethrough Prices ready.');
   }
 }
 

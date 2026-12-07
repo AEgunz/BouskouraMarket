@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Food Category Slider, Clear Seller Online Badges & Strict Category Store Filtering
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Food Category Slider, Clear Seller Online Badges & Promo Strikethrough Prices
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -80,7 +80,7 @@ function renderQuickFilterPills() {
     { id: '', label: isAr ? '✨ الكل' : '✨ Tous' },
     { id: '1', label: isAr ? '💻 إلكترونيات' : '💻 Électronique' },
     { id: '2', label: isAr ? '🚗 سيارات' : '🚗 Véhicules' },
-    { id: '3', label: isAr ? '🛋️ أثاث' : '🛋️ Meubles' },
+    { id: '3', label: isAr ? '^{-/-}$ أثاث' : '🛋️ Meubles' },
     { id: '4', label: isAr ? '👕 موضة' : '👕 Mode' },
     { id: '8', label: isAr ? '🍔 مطاعم' : '🍔 Restos & Food' },
     { id: '9', label: isAr ? '🛒 بقالة' : '🛒 Épicerie' },
@@ -438,6 +438,9 @@ function renderFeaturedFoodCard(item, idx) {
     : (isAr ? '🔥 الأكثر طلباً' : '🔥 Top Brand');
   const badgeBg = isBigSavings ? 'bg-amber-500' : 'bg-red-600';
 
+  const hasPromo = item.original_price && parseFloat(item.original_price) > parseFloat(item.price);
+  const discountPercent = hasPromo ? Math.round(((parseFloat(item.original_price) - parseFloat(item.price)) / parseFloat(item.original_price)) * 100) : 0;
+
   return `
     <div class="w-[210px] sm:w-[250px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between group p-2.5">
       <div>
@@ -448,11 +451,15 @@ function renderFeaturedFoodCard(item, idx) {
             <span class="absolute top-2 right-2 bg-red-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
               🔴 ${isAr ? 'مغلق' : 'Fermé'}
             </span>
+          ` : (hasPromo ? `
+            <span class="absolute top-2 left-2 bg-red-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
+              🏷️ -${discountPercent}% ${isAr ? 'تخفيض' : 'OFF'}
+            </span>
           ` : `
             <span class="absolute top-2 left-2 ${badgeBg} text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
               ${badgeText}
             </span>
-          `}
+          `)}
 
           <span class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-2 py-0.5 rounded-md truncate max-w-[85%]">
             <i class="fa-solid fa-location-dot me-0.5 text-emerald-400"></i> ${item.neighborhood}
@@ -466,8 +473,13 @@ function renderFeaturedFoodCard(item, idx) {
       </div>
 
       <div class="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between">
-        <div class="text-xs sm:text-sm font-black text-slate-900">
-          ${parseFloat(item.price).toLocaleString()} <span class="text-[10px] font-semibold text-emerald-600">${curr}</span>
+        <div class="flex items-center space-x-1">
+          ${hasPromo ? `
+            <span class="text-[10px] sm:text-xs font-bold text-slate-400 line-through me-1">${parseFloat(item.original_price).toLocaleString()}</span>
+            <span class="text-xs sm:text-sm font-black text-slate-900">${parseFloat(item.price).toLocaleString()} <span class="text-[10px] font-semibold text-emerald-600">${curr}</span></span>
+          ` : `
+            <span class="text-xs sm:text-sm font-black text-slate-900">${parseFloat(item.price).toLocaleString()} <span class="text-[10px] font-semibold text-emerald-600">${curr}</span></span>
+          `}
         </div>
 
         ${isStoreOpen ? `
@@ -556,7 +568,7 @@ function renderStoreCard(store) {
   `;
 }
 
-// 2 CARDS PER LINE ON MOBILE PHONES WITH STORE OPEN/CLOSED CHECK
+// 2 CARDS PER LINE ON MOBILE PHONES WITH PROMO PRICE & STORE OPEN/CLOSED CHECK
 function renderFoodProductCard(item) {
   let imagesArr = [];
   try {
@@ -571,6 +583,9 @@ function renderFoodProductCard(item) {
   const isStoreOpen = item.store_computed_is_open === 1 || item.store_computed_is_open === undefined;
   const statusText = isAr ? (item.store_status_text_ar || 'مغلق') : (item.store_status_text_fr || 'Fermé');
 
+  const hasPromo = item.original_price && parseFloat(item.original_price) > parseFloat(item.price);
+  const discountPercent = hasPromo ? Math.round(((parseFloat(item.original_price) - parseFloat(item.price)) / parseFloat(item.original_price)) * 100) : 0;
+
   return `
     <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between group p-2.5 sm:p-4">
       <div>
@@ -581,7 +596,11 @@ function renderFoodProductCard(item) {
             <span class="absolute top-1.5 left-1.5 bg-red-600/90 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
               🔴 ${isAr ? 'مغلق' : 'Fermé'}
             </span>
-          ` : ''}
+          ` : (hasPromo ? `
+            <span class="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full shadow-sm">
+              🏷️ -${discountPercent}% ${isAr ? 'تخفيض' : 'OFF'}
+            </span>
+          ` : '')}
 
           <span class="absolute bottom-1.5 right-1.5 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md truncate max-w-[90%]">
             <i class="fa-solid fa-location-dot me-0.5 text-emerald-400"></i> ${item.neighborhood}
@@ -596,7 +615,14 @@ function renderFoodProductCard(item) {
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-        <span class="text-xs sm:text-base font-extrabold text-emerald-600">${parseFloat(item.price).toLocaleString()} <span class="text-[9px] sm:text-xs font-semibold">${curr}</span></span>
+        <div class="flex items-center space-x-1">
+          ${hasPromo ? `
+            <span class="text-[10px] sm:text-xs font-bold text-slate-400 line-through me-1">${parseFloat(item.original_price).toLocaleString()}</span>
+            <span class="text-xs sm:text-base font-extrabold text-emerald-600">${parseFloat(item.price).toLocaleString()} <span class="text-[9px] sm:text-xs font-semibold">${curr}</span></span>
+          ` : `
+            <span class="text-xs sm:text-base font-extrabold text-emerald-600">${parseFloat(item.price).toLocaleString()} <span class="text-[9px] sm:text-xs font-semibold">${curr}</span></span>
+          `}
+        </div>
 
         ${isStoreOpen ? `
           <button onclick="addFoodProductToCart(${item.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2 py-1.5 sm:px-3 sm:py-2 rounded-xl shadow-sm transition flex items-center">
@@ -926,8 +952,15 @@ async function loadListingDetails() {
             </div>
 
             <h1 class="text-2xl lg:text-3xl font-bold text-slate-900 mb-4">${listing.title}</h1>
-            <div class="text-3xl font-extrabold text-emerald-600 mb-6">
-              ${parseFloat(listing.price).toLocaleString()} <span class="text-base font-semibold">${curr}</span>
+
+            <div class="flex items-center space-x-2 mb-6">
+              ${listing.original_price && parseFloat(listing.original_price) > parseFloat(listing.price) ? `
+                <span class="text-xl font-bold text-slate-400 line-through">${parseFloat(listing.original_price).toLocaleString()}</span>
+                <span class="text-3xl font-extrabold text-emerald-600">${parseFloat(listing.price).toLocaleString()} <span class="text-base font-semibold">${curr}</span></span>
+                <span class="bg-red-600 text-white font-black text-xs px-2 py-0.5 rounded-full me-2">🏷️ -${Math.round(((parseFloat(listing.original_price) - parseFloat(listing.price)) / parseFloat(listing.original_price)) * 100)}% PROMO</span>
+              ` : `
+                <span class="text-3xl font-extrabold text-emerald-600">${parseFloat(listing.price).toLocaleString()} <span class="text-base font-semibold">${curr}</span></span>
+              `}
             </div>
 
             <div class="border-t border-slate-100 pt-5">

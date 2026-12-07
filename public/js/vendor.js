@@ -1,4 +1,4 @@
-// Vendor Dashboard JavaScript Logic, Dynamic Store Categories & Operating Hours Manager
+// Vendor Dashboard JavaScript Logic, Dynamic Store Categories, Promo Prices & Operating Hours Manager
 
 let myStore = null;
 window.vendorProductsCache = [];
@@ -77,7 +77,7 @@ function getCategoryOptionsForStore(storeType) {
     { val: 'Plats Marocains', label: isAr ? '🍲 طواجن وأطباق مغربية' : '🍲 Plats Marocains' },
     { val: 'Sushis', label: isAr ? '🍣 سوشي' : '🍣 Sushis' },
     { val: 'Crêpes', label: isAr ? '🥞 كريب' : '🥞 Crêpes' },
-    { val: 'Gaufres', label: isAr ? '<ctrl42> وافل' : '🧇 Gaufres' },
+    { val: 'Gaufres', label: isAr ? 'وافل 🧇' : '🧇 Gaufres' },
     { val: 'Petit Déjeuner', label: isAr ? '🍳 فطور الصباح' : '🍳 Petit Déjeuner' },
     { val: 'Boissons', label: isAr ? '🥤 مشروبات' : '🥤 Boissons & Jus' },
     { val: 'Desserts', label: isAr ? '🍰 حلويات ومثلجات' : '🍰 Desserts & Glaces' }
@@ -451,6 +451,9 @@ function openEditVendorProductModal(productId) {
   document.getElementById('editProdId').value = p.id;
   document.getElementById('editProdTitle').value = p.title;
   document.getElementById('editProdPrice').value = p.price;
+  if (document.getElementById('editProdOriginalPrice')) {
+    document.getElementById('editProdOriginalPrice').value = p.original_price || '';
+  }
   document.getElementById('editProdDescription').value = p.description;
 
   if (myStore) {
@@ -621,11 +624,29 @@ async function loadVendorProducts(storeId) {
           </h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             ${grouped[secName].map(p => `
-              <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col justify-between">
+              <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col justify-between relative group">
                 <div>
-                  <img src="${(p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/200'}" class="w-full aspect-[4/3] rounded-xl object-cover mb-2">
+                  <div class="relative aspect-[4/3] rounded-xl overflow-hidden mb-2">
+                    <img src="${(p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/200'}" class="w-full h-full object-cover">
+                    ${p.original_price && parseFloat(p.original_price) > parseFloat(p.price) ? `
+                      <span class="absolute top-2 left-2 bg-red-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow">
+                        🏷️ -${Math.round(((parseFloat(p.original_price) - parseFloat(p.price)) / parseFloat(p.original_price)) * 100)}% PROMO
+                      </span>
+                    ` : ''}
+                  </div>
+
                   <h4 class="font-bold text-slate-800 text-xs truncate">${p.title}</h4>
-                  <p class="text-xs font-extrabold text-emerald-600 mt-0.5 mb-2">${parseFloat(p.price).toLocaleString()} MAD</p>
+
+                  <!-- Strikethrough Promo Price -->
+                  <div class="flex items-center space-x-1.5 mt-0.5 mb-2">
+                    ${p.original_price && parseFloat(p.original_price) > parseFloat(p.price) ? `
+                      <span class="text-xs font-bold text-slate-400 line-through">${parseFloat(p.original_price).toLocaleString()} MAD</span>
+                      <span class="text-xs font-extrabold text-emerald-600">${parseFloat(p.price).toLocaleString()} MAD</span>
+                    ` : `
+                      <span class="text-xs font-extrabold text-emerald-600">${parseFloat(p.price).toLocaleString()} MAD</span>
+                    `}
+                  </div>
+
                   ${p.options && p.options.length > 0 ? `
                     <div class="space-y-1 mb-3">
                       ${p.options.map(opt => `
