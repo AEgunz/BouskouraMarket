@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Clear Seller Online Badges & Store Handling
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Clear Seller Online Badges & Store Open Status Handling
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -236,7 +236,7 @@ async function loadListings(queryParams = {}) {
   }
 }
 
-// Load Food Section Hierarchy
+// Load Food Section Hierarchy with Store Open/Closed computed status
 async function loadStoresAndProducts(type, queryParams) {
   const grid = document.getElementById('listingsGrid');
   const countEl = document.getElementById('listingsCount');
@@ -406,6 +406,7 @@ function renderFeaturedFoodCard(item, idx) {
   const curr = getCurrencySymbol();
   const isAr = currentLang === 'ar';
 
+  const isStoreOpen = item.store_computed_is_open === 1 || item.store_computed_is_open === undefined;
   const isBigSavings = idx % 2 === 0;
   const badgeText = isBigSavings
     ? (isAr ? '💰 توفير كبير' : '💰 Big Savings')
@@ -416,10 +417,18 @@ function renderFeaturedFoodCard(item, idx) {
     <div class="w-[210px] sm:w-[250px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between group p-2.5">
       <div>
         <div class="relative aspect-[16/10] rounded-xl overflow-hidden bg-slate-100 mb-2">
-          <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-          <span class="absolute top-2 left-2 ${badgeBg} text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
-            ${badgeText}
-          </span>
+          <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${!isStoreOpen ? 'grayscale opacity-75' : ''}">
+
+          ${!isStoreOpen ? `
+            <span class="absolute top-2 right-2 bg-red-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
+              🔴 ${isAr ? 'مغلق' : 'Fermé'}
+            </span>
+          ` : `
+            <span class="absolute top-2 left-2 ${badgeBg} text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
+              ${badgeText}
+            </span>
+          `}
+
           <span class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-2 py-0.5 rounded-md truncate max-w-[85%]">
             <i class="fa-solid fa-location-dot me-0.5 text-emerald-400"></i> ${item.neighborhood}
           </span>
@@ -435,9 +444,16 @@ function renderFeaturedFoodCard(item, idx) {
         <div class="text-xs sm:text-sm font-black text-slate-900">
           ${parseFloat(item.price).toLocaleString()} <span class="text-[10px] font-semibold text-emerald-600">${curr}</span>
         </div>
-        <button onclick="addFoodProductToCart(${item.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl shadow-xs transition flex items-center">
-          <i class="fa-solid fa-plus me-1"></i> ${isAr ? 'أضف' : 'Ajouter'}
-        </button>
+
+        ${isStoreOpen ? `
+          <button onclick="addFoodProductToCart(${item.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl shadow-xs transition flex items-center">
+            <i class="fa-solid fa-plus me-1"></i> ${isAr ? 'أضف' : 'Ajouter'}
+          </button>
+        ` : `
+          <button disabled class="bg-slate-200 text-slate-500 font-bold text-[10px] px-2.5 py-1.5 rounded-xl cursor-not-allowed flex items-center">
+            <i class="fa-solid fa-lock me-1"></i> ${isAr ? 'مغلق' : 'Fermé'}
+          </button>
+        `}
       </div>
     </div>
   `;
@@ -515,7 +531,7 @@ function renderStoreCard(store) {
   `;
 }
 
-// 2 CARDS PER LINE ON MOBILE PHONES
+// 2 CARDS PER LINE ON MOBILE PHONES WITH STORE OPEN/CLOSED CHECK
 function renderFoodProductCard(item) {
   let imagesArr = [];
   try {
@@ -525,12 +541,23 @@ function renderFoodProductCard(item) {
   }
   const imageSrc = (imagesArr && imagesArr.length > 0) ? imagesArr[0] : 'https://via.placeholder.com/400x300?text=Pas+d+image';
   const curr = getCurrencySymbol();
+  const isAr = currentLang === 'ar';
+
+  const isStoreOpen = item.store_computed_is_open === 1 || item.store_computed_is_open === undefined;
+  const statusText = isAr ? (item.store_status_text_ar || 'مغلق') : (item.store_status_text_fr || 'Fermé');
 
   return `
     <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col justify-between group p-2.5 sm:p-4">
       <div>
         <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 mb-2">
-          <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+          <img src="${imageSrc}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${!isStoreOpen ? 'grayscale opacity-75' : ''}">
+
+          ${!isStoreOpen ? `
+            <span class="absolute top-1.5 left-1.5 bg-red-600/90 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
+              🔴 ${isAr ? 'مغلق' : 'Fermé'}
+            </span>
+          ` : ''}
+
           <span class="absolute bottom-1.5 right-1.5 bg-slate-900/80 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md truncate max-w-[90%]">
             <i class="fa-solid fa-location-dot me-0.5 text-emerald-400"></i> ${item.neighborhood}
           </span>
@@ -545,9 +572,16 @@ function renderFoodProductCard(item) {
 
       <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
         <span class="text-xs sm:text-base font-extrabold text-emerald-600">${parseFloat(item.price).toLocaleString()} <span class="text-[9px] sm:text-xs font-semibold">${curr}</span></span>
-        <button onclick="addFoodProductToCart(${item.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2 py-1.5 sm:px-3 sm:py-2 rounded-xl shadow-sm transition flex items-center">
-          <i class="fa-solid fa-cart-shopping me-1"></i> <span class="hidden sm:inline">${t('add_to_cart')}</span><span class="sm:hidden">+</span>
-        </button>
+
+        ${isStoreOpen ? `
+          <button onclick="addFoodProductToCart(${item.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs px-2 py-1.5 sm:px-3 sm:py-2 rounded-xl shadow-sm transition flex items-center">
+            <i class="fa-solid fa-cart-shopping me-1"></i> <span class="hidden sm:inline">${t('add_to_cart')}</span><span class="sm:hidden">+</span>
+          </button>
+        ` : `
+          <button disabled title="${statusText}" class="bg-slate-200 text-slate-500 font-bold text-[10px] sm:text-xs px-2 py-1.5 sm:px-3 sm:py-2 rounded-xl cursor-not-allowed flex items-center">
+            <i class="fa-solid fa-lock me-1"></i> ${isAr ? 'مغلق' : 'Fermé'}
+          </button>
+        `}
       </div>
     </div>
   `;
@@ -557,10 +591,19 @@ function addFoodProductToCart(productId) {
   const prod = window.currentFoodProductsCache.find(p => p.id === productId);
   if (!prod) return;
 
+  const isStoreOpen = prod.store_computed_is_open === 1 || prod.store_computed_is_open === undefined;
+  if (!isStoreOpen) {
+    const isAr = currentLang === 'ar';
+    showAlert(isAr ? `عذراً، متجر ${prod.store_name || ''} مغلق حالياً ولا يمكنك إضافة منتجاته إلى السلة!` : `Désolé, ${prod.store_name || 'ce commerce'} est actuellement FERMÉ. Impossible d'ajouter des produits au panier.`, 'error');
+    return;
+  }
+
   const storeObj = {
     id: prod.store_id || 1,
     name: prod.store_name || 'Commerce Bouskoura',
-    delivery_fee: prod.store_delivery_fee || 10
+    delivery_fee: prod.store_delivery_fee || 10,
+    computed_is_open: prod.store_computed_is_open,
+    is_open: prod.store_computed_is_open
   };
 
   addToCart(storeObj, prod);

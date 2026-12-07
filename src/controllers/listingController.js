@@ -1,6 +1,33 @@
 const db = require('../config/db');
 const { isUserOnline } = require('../socket/chatSocket');
 
+function computeStoreOpenStatus(store) {
+  if (parseInt(store.is_open) === 0) {
+    return { computed_is_open: 0, status_text_fr: 'Fermé', status_text_ar: 'مغلق' };
+  }
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const [openH, openM] = (store.opening_time || '09:00').split(':').map(Number);
+  const [closeH, closeM] = (store.closing_time || '23:00').split(':').map(Number);
+
+  const openMinutes = openH * 60 + (openM || 0);
+  const closeMinutes = closeH * 60 + (closeM || 0);
+
+  let isOpenNow = false;
+  if (closeMinutes > openMinutes) {
+    isOpenNow = currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
+  } else {
+    isOpenNow = currentMinutes >= openMinutes || currentMinutes <= closeMinutes;
+  }
+
+  return {
+    computed_is_open: isOpenNow ? 1 : 0,
+    status_text_fr: isOpenNow ? `Ouvert (${store.opening_time || '09:00'} - ${store.closing_time || '23:00'})` : `Fermé (Ouvre à ${store.opening_time || '09:00'})`,
+    status_text_ar: isOpenNow ? `مفتوح (${store.opening_time || '09:00'} - ${store.closing_time || '23:00'})` : `مغلق (يفتح على ${store.opening_time || '09:00'})`
+  };
+}
+
 // Safe meeting point suggestions per neighborhood in Bouskoura
 const MEETING_POINTS = {
   'Ville Verte': [
@@ -79,7 +106,7 @@ exports.createListing = async (req, res) => {
   }
 };
 
-// Search & Filter Listings
+// Search & Filter Listings with Store Open/Closed computed status
 exports.getListings = async (req, res) => {
   try {
     const { q, category, neighborhood, condition_type, listing_type, sort, limit = 50, offset = 0 } = req.query;
@@ -87,7 +114,8 @@ exports.getListings = async (req, res) => {
     let sql = `
       SELECT l.*, c.name_fr as category_name_fr, c.name_ar as category_name_ar, c.icon as category_icon,
              u.name as seller_name, u.phone as seller_phone, u.neighborhood as seller_neighborhood,
-             s.name as store_name, s.delivery_fee as store_delivery_fee
+             s.name as store_name, s.delivery_fee as store_delivery_fee, s.is_open as store_is_open,
+             s.opening_time as store_opening_time, s.closing_time as store_closing_time, s.opening_days as store_opening_days
       FROM listings l
       JOIN categories c ON l.category_id = c.id
       JOIN users u ON l.user_id = u.id
@@ -137,12 +165,34 @@ exports.getListings = async (req, res) => {
 
     const [listings] = await db.query(sql, params);
 
-    const formattedListings = listings.map(item => ({
-      ...item,
-      images: typeof item.images === 'string' ? JSON.parse(item.images) : item.images,
-      options: typeof item.options === 'string' ? JSON.parse(item.options) : item.options,
-      seller_is_online: isUserOnline(item.user_id)
-    }));
+    const formattedListings = listings.map(item => {
+      let isStoreOpen = 1;
+      let storeStatusFr = 'Ouvert';
+      let storeStatusAr = 'مفتوح';
+
+      if (item.store_id) {
+        const storeObj = {
+          is_open: item.store_is_open,
+          opening_time: item.store_opening_time,
+          closing_time: item.store_closing_time,
+          opening_days: item.store_opening_days
+        };
+        const schedule = computeStoreOpenStatus(storeObj);
+        isStoreOpen = schedule.computed_is_open;
+        storeStatusFr = schedule.status_text_fr;
+        storeStatusAr = schedule.status_text_ar;
+      }
+
+      return {
+        ...item,
+        images: typeof item.images === 'string' ? JSON.parse(item.images) : item.images,
+        options: typeof item.options === 'string' ? JSON.parse(item.options) : item.options,
+        seller_is_online: isUserOnline(item.user_id),
+        store_computed_is_open: isStoreOpen,
+        store_status_text_fr: storeStatusFr,
+        store_status_text_ar: storeStatusAr
+      };
+    });
 
     res.json({ success: true, listings: formattedListings });
   } catch (error) {
@@ -158,10 +208,12 @@ exports.getListingById = async (req, res) => {
 
     const [listings] = await db.query(`
       SELECT l.*, c.name_fr as category_name_fr, c.name_ar as category_name_ar, c.icon as category_icon,
-             u.id as seller_id, u.name as seller_name, u.phone as seller_phone, u.neighborhood as seller_neighborhood, u.created_at as seller_since
+             u.id as seller_id, u.name as seller_name, u.phone as seller_phone, u.neighborhood as seller_neighborhood, u.created_at as seller_since,
+             s.is_open as store_is_open, s.opening_time as store_opening_time, s.closing_time as store_closing_time, s.opening_days as store_opening_days
       FROM listings l
       JOIN categories c ON l.category_id = c.id
       JOIN users u ON l.user_id = u.id
+      LEFT JOIN stores s ON l.store_id = s.id
       WHERE l.id = ?
     `, [id]);
 
@@ -173,6 +225,19 @@ exports.getListingById = async (req, res) => {
     listing.images = typeof listing.images === 'string' ? JSON.parse(listing.images) : listing.images;
     listing.options = typeof listing.options === 'string' ? JSON.parse(listing.options) : listing.options;
     listing.seller_is_online = isUserOnline(listing.seller_id);
+
+    if (listing.store_id) {
+      const storeObj = {
+        is_open: listing.store_is_open,
+        opening_time: listing.store_opening_time,
+        closing_time: listing.store_closing_time,
+        opening_days: listing.store_opening_days
+      };
+      const schedule = computeStoreOpenStatus(storeObj);
+      listing.store_computed_is_open = schedule.computed_is_open;
+      listing.store_status_text_fr = schedule.status_text_fr;
+      listing.store_status_text_ar = schedule.status_text_ar;
+    }
 
     const meetingPoints = MEETING_POINTS[listing.neighborhood] || DEFAULT_MEETING_POINTS;
 
@@ -187,7 +252,7 @@ exports.getListingById = async (req, res) => {
   }
 };
 
-// Update listing (Handles classifieds & store products with options)
+// Update listing
 exports.updateListing = async (req, res) => {
   try {
     const { id } = req.params;
