@@ -195,12 +195,12 @@ exports.createStore = async (req, res) => {
   }
 };
 
-// Update Store Settings & Operating Hours
+// Update Store Settings, Operating Hours & Category Type
 exports.updateStoreSettings = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
-    const { name, description, phone, delivery_fee, neighborhood, opening_time, closing_time, opening_days } = req.body;
+    const { name, description, phone, delivery_fee, neighborhood, opening_time, closing_time, opening_days, category_type, type } = req.body;
 
     const [stores] = await db.query('SELECT * FROM stores WHERE id = ?', [id]);
     if (stores.length === 0) {
@@ -214,9 +214,10 @@ exports.updateStoreSettings = async (req, res) => {
 
     const logo = req.processedLogo || store.logo;
     const banner = req.processedCover || store.banner;
+    const catVal = category_type || type || store.category_type || store.type || 'food';
 
     await db.query(
-      `UPDATE stores SET name = ?, description = ?, phone = ?, delivery_fee = ?, neighborhood = ?, opening_time = ?, closing_time = ?, opening_days = ?, logo = ?, banner = ? WHERE id = ?`,
+      `UPDATE stores SET name = ?, description = ?, phone = ?, delivery_fee = ?, neighborhood = ?, opening_time = ?, closing_time = ?, opening_days = ?, category_type = ?, type = ?, logo = ?, banner = ? WHERE id = ?`,
       [
         name ? name.trim() : store.name,
         description ? description.trim() : store.description,
@@ -226,6 +227,8 @@ exports.updateStoreSettings = async (req, res) => {
         opening_time || store.opening_time || '09:00',
         closing_time || store.closing_time || '23:00',
         opening_days || store.opening_days || '7j/7',
+        catVal,
+        catVal,
         logo,
         banner,
         id
@@ -234,7 +237,7 @@ exports.updateStoreSettings = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Horaires d\'ouverture et paramètres de la boutique mis à jour !',
+      message: 'Horaires, catégorie et paramètres de la boutique mis à jour !',
       logo,
       banner
     });

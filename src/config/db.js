@@ -78,6 +78,8 @@ async function initDatabase() {
     try { await mysqlPool.query(`ALTER TABLE stores ADD COLUMN opening_days VARCHAR(50) DEFAULT '7j/7';`); } catch(e){}
     try { await mysqlPool.query(`ALTER TABLE orders ADD COLUMN attachment_url VARCHAR(255) DEFAULT NULL;`); } catch(e){}
 
+    try { await mysqlPool.query(`UPDATE stores SET type = 'grocery', category_type = 'grocery' WHERE name LIKE '%Hanout%' OR name LIKE '%Épicerie%' OR id = 2;`); } catch(e){}
+
     await seedAdminUser(mysqlPool, false);
 
     console.log('[DB] MySQL Database Connected & Schemas Synchronized.');
@@ -170,6 +172,8 @@ async function initDatabase() {
     try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN closing_time TEXT DEFAULT '23:00';`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE stores ADD COLUMN opening_days TEXT DEFAULT '7j/7';`); } catch(e){}
     try { await runSqliteQuery(`ALTER TABLE orders ADD COLUMN attachment_url TEXT DEFAULT NULL;`); } catch(e){}
+
+    try { await runSqliteQuery(`UPDATE stores SET type = 'grocery', category_type = 'grocery' WHERE name LIKE '%Hanout%' OR name LIKE '%Épicerie%' OR id = 2;`); } catch(e){}
 
     await runSqliteQuery(`
       CREATE TABLE IF NOT EXISTS chats (
@@ -310,7 +314,7 @@ async function initDatabase() {
       );
     }
 
-    console.log('[DB] SQLite Database with Operating Hours, Cover photos & Promo Strikethrough Prices ready.');
+    console.log('[DB] SQLite Database with Operating Hours, Cover photos & Store Category Fixes ready.');
   }
 }
 

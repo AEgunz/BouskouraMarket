@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Featured Foods Carousel, Food & Pharmacy Category Sliders, Clear Seller Online Badges, Promo Strikethrough & Standalone Pharmacy Tab
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Top Brands Carousel Across All Categories & Clean Store Cards Focus
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -88,7 +88,7 @@ function renderQuickFilterPills() {
     { id: 'promo', label: isAr ? '🏷️ تخفيضات وعروض %' : '🏷️ Offres & Promos %' },
     { id: '1', label: isAr ? '💻 إلكترونيات' : '💻 Électronique' },
     { id: '2', label: isAr ? '🚗 سيارات' : '🚗 Véhicules' },
-    { id: '3', label: isAr ? '<ctrl42> أثاث' : '🛋️ Meubles' },
+    { id: '3', label: isAr ? '🛋️ أثاث' : '🛋️ Meubles' },
     { id: '4', label: isAr ? '👕 موضة' : '👕 Mode' },
     { id: '8', label: isAr ? '🍔 مطاعم' : '🍔 Restos & Food' },
     { id: '9', label: isAr ? '🛒 بقالة' : '🛒 Épicerie' },
@@ -191,51 +191,6 @@ async function loadPromoListingsFromDB() {
   }
 }
 
-// SEPARATE FOOD & PHARMACY CATEGORY QUICK FILTER CHIPS
-function filterFoodDishesByCategory(catName) {
-  window.currentSelectedFoodCategory = catName;
-
-  document.querySelectorAll('.food-cat-pill').forEach(btn => {
-    btn.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
-    btn.classList.add('bg-white', 'text-slate-700');
-  });
-
-  const activeBtn = event ? event.currentTarget : null;
-  if (activeBtn) {
-    activeBtn.classList.remove('bg-white', 'text-slate-700');
-    activeBtn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
-  }
-
-  renderFilteredFoodDishes();
-}
-
-function renderFilteredFoodDishes() {
-  const container = document.getElementById('foodDishesGrid');
-  if (!container) return;
-
-  const cat = window.currentSelectedFoodCategory;
-  const allProds = window.currentFoodProductsCache || [];
-
-  let filtered = allProds;
-  if (cat && cat.trim() !== '') {
-    filtered = allProds.filter(p => {
-      const section = p.condition_type || '';
-      return section.toLowerCase().includes(cat.toLowerCase()) || cat.toLowerCase().includes(section.toLowerCase());
-    });
-  }
-
-  if (filtered.length === 0) {
-    container.innerHTML = `
-      <div class="col-span-full text-center py-10 bg-white rounded-2xl border border-slate-100 p-6">
-        <p class="text-xs text-slate-400 font-semibold">${currentLang === 'ar' ? `لا توجد منتجات متاحة في صنف "${cat}".` : `Aucun produit disponible dans la catégorie "${cat}".`}</p>
-      </div>
-    `;
-    return;
-  }
-
-  container.innerHTML = filtered.map(prod => renderFoodProductCard(prod)).join('');
-}
-
 async function fetchCategories() {
   try {
     const res = await fetch('/api/listings/categories');
@@ -300,7 +255,7 @@ async function loadListings(queryParams = {}) {
   }
 }
 
-// Load Food / Grocery / Pharmacy Section with Strict Category Store Filtering
+// Load Food / Grocery / Pharmacy Section with Top Brands Strip & Stores Cards Grid
 async function loadStoresAndProducts(type, queryParams) {
   const grid = document.getElementById('listingsGrid');
   const countEl = document.getElementById('listingsCount');
@@ -319,7 +274,6 @@ async function loadStoresAndProducts(type, queryParams) {
       const validStoreIds = stores.map(s => s.id);
       const allProducts = prodsData.success ? prodsData.listings : [];
 
-      // Strictly filter products to match stores of the active tab
       const filteredProducts = allProducts.filter(p => {
         if (p.store_id && validStoreIds.includes(p.store_id)) return true;
         if (targetType === 'food') return p.category_id === 8;
@@ -339,142 +293,32 @@ async function loadStoresAndProducts(type, queryParams) {
             ? (isAr ? 'محلات البقالة' : 'boutiques épicerie')
             : (isAr ? 'صيدليات ومحلات البارافارماسي' : 'pharmacies & parapharmacies'));
 
-        countEl.textContent = `${stores.length} ${storeLabel} • ${filteredProducts.length} ${isAr ? 'منتجات ووجبات' : 'plats & produits'}`;
+        countEl.textContent = `${stores.length} ${storeLabel} • ${filteredProducts.length} ${isAr ? 'منتجات' : 'produits'}`;
       }
 
       let html = '';
 
-      let featuredProducts = [];
-      let gridProducts = filteredProducts;
-
-      if ((targetType === 'food' || targetType === 'pharmacy') && filteredProducts.length > 0) {
-        const promoProducts = filteredProducts.filter(p => p.original_price && parseFloat(p.original_price) > parseFloat(p.price));
-        featuredProducts = promoProducts.length > 0 ? promoProducts : filteredProducts.slice(0, 3);
-        const featuredIds = featuredProducts.map(p => p.id);
-        gridProducts = filteredProducts.filter(p => !featuredIds.includes(p.id));
-        if (gridProducts.length === 0) gridProducts = filteredProducts;
+      // 1. TOP BRANDS & BIG SAVINGS STRIP FOR ALL COMMERCE CATEGORIES (FOOD, GROCERY, PHARMACY)
+      let featuredProducts = filteredProducts.filter(p => p.original_price && parseFloat(p.original_price) > parseFloat(p.price));
+      if (featuredProducts.length === 0 && filteredProducts.length > 0) {
+        featuredProducts = filteredProducts.slice(0, 4);
       }
 
-      // 1. FOOD CATEGORIES QUICK FILTER CHIPS SLIDER BAR
-      if (targetType === 'food') {
-        html += `
-          <div class="col-span-full mb-4">
-            <div class="relative flex items-center group w-full">
-
-              <!-- Left Slider Arrow Button -->
-              <button onclick="scrollFoodCategoryChips(-250)" class="hidden sm:flex absolute left-0 z-10 w-8 h-8 rounded-full bg-white/95 shadow-md border border-slate-200 items-center justify-center text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition -ms-3">
-                <i class="fa-solid ${isAr ? 'fa-chevron-right' : 'fa-chevron-left'} text-xs"></i>
-              </button>
-
-              <!-- Scrollable Chips Container -->
-              <div id="foodCategoryChipsBar" class="flex items-center overflow-x-auto space-x-2 ${isAr ? 'space-x-reverse' : ''} py-2 scroll-smooth scrollbar-none w-full">
-                <button onclick="filterFoodDishesByCategory('')" class="food-cat-pill bg-emerald-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full transition shrink-0 shadow-sm">
-                  ${isAr ? '✨ كل الوجبات' : '✨ Tous les Plats'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Pizzas')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🍕 ${isAr ? 'بيتزا' : 'Pizzas'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Burgers')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🍔 ${isAr ? 'برغر' : 'Burgers'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Tacos')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🌮 ${isAr ? 'طاكوس' : 'Tacos'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Sandwiches')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🥪 ${isAr ? 'ساندويتشات' : 'Sandwiches'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Paninis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🥖 ${isAr ? 'بانيني' : 'Paninis'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Grillades')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🥩 ${isAr ? 'مشويات' : 'Grillades'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Plats Marocains')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🍲 ${isAr ? 'طواجن وأطباق مغربية' : 'Plats Marocains'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Sushis')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🍣 ${isAr ? 'سوشي' : 'Sushis'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Crêpes')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🥞 ${isAr ? 'كريب' : 'Crêpes'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Gaufres')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🧇 ${isAr ? 'وافل' : 'Gaufres'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Petit Déjeuner')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🍳 ${isAr ? 'فطور الصباح' : 'Petit Déjeuner'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Boissons')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🥤 ${isAr ? 'مشروبات وعصائر' : 'Boissons & Jus'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Desserts')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🍰 ${isAr ? 'حلويات ومثلجات' : 'Desserts & Glaces'}
-                </button>
-              </div>
-
-              <!-- Right Slider Arrow Button -->
-              <button onclick="scrollFoodCategoryChips(250)" class="hidden sm:flex absolute right-0 z-10 w-8 h-8 rounded-full bg-white/95 shadow-md border border-slate-200 items-center justify-center text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition -me-3">
-                <i class="fa-solid ${isAr ? 'fa-chevron-left' : 'fa-chevron-right'} text-xs"></i>
-              </button>
-
-            </div>
-          </div>
-        `;
-      }
-
-      // 1.B PHARMACY CATEGORIES QUICK FILTER CHIPS SLIDER BAR
-      if (targetType === 'pharmacy') {
-        html += `
-          <div class="col-span-full mb-4">
-            <div class="relative flex items-center group w-full">
-
-              <!-- Left Slider Arrow Button -->
-              <button onclick="scrollFoodCategoryChips(-250)" class="hidden sm:flex absolute left-0 z-10 w-8 h-8 rounded-full bg-white/95 shadow-md border border-slate-200 items-center justify-center text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition -ms-3">
-                <i class="fa-solid ${isAr ? 'fa-chevron-right' : 'fa-chevron-left'} text-xs"></i>
-              </button>
-
-              <!-- Scrollable Chips Container -->
-              <div id="foodCategoryChipsBar" class="flex items-center overflow-x-auto space-x-2 ${isAr ? 'space-x-reverse' : ''} py-2 scroll-smooth scrollbar-none w-full">
-                <button onclick="filterFoodDishesByCategory('')" class="food-cat-pill bg-emerald-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full transition shrink-0 shadow-sm">
-                  ${isAr ? '✨ كل منتجات الصيدلية' : '✨ Tous les Produits'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Soins')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🧴 ${isAr ? 'العناية والتجميل' : 'Soins & Cosmétiques'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Bébé')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  👶 ${isAr ? 'مستلزمات الرضع والأم' : 'Bébé & Maternité'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Compléments')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  💊 ${isAr ? 'مكملات غذائية وفيتامينات' : 'Compléments Alimentaires'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Premiers')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🩹 ${isAr ? 'الإسعافات والضمادات' : 'Premiers Secours'}
-                </button>
-                <button onclick="filterFoodDishesByCategory('Hygiène')" class="food-cat-pill bg-white hover:bg-emerald-50 text-slate-700 font-semibold text-xs px-3.5 py-1.5 rounded-full transition border border-slate-200 shrink-0">
-                  🧼 ${isAr ? 'النظافة الشخصية والأسنان' : 'Hygiène & Dentaire'}
-                </button>
-              </div>
-
-              <!-- Right Slider Arrow Button -->
-              <button onclick="scrollFoodCategoryChips(250)" class="hidden sm:flex absolute right-0 z-10 w-8 h-8 rounded-full bg-white/95 shadow-md border border-slate-200 items-center justify-center text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition -me-3">
-                <i class="fa-solid ${isAr ? 'fa-chevron-left' : 'fa-chevron-right'} text-xs"></i>
-              </button>
-
-            </div>
-          </div>
-        `;
-      }
-
-      // 2. FEATURED PRODUCTS STRIP / CAROUSEL
       if (featuredProducts.length > 0) {
+        const stripTitle = targetType === 'food'
+          ? (isAr ? '🔥 أفضل الوجبات والعروض الكبرى (Top Brands & Big Savings)' : '🔥 Top Brands & Big Savings Food Strip')
+          : (targetType === 'pharmacy'
+            ? (isAr ? '🔥 أفضل الماركات وعروض الصيدلية (Top Brands & Parapharmacie)' : '🔥 Top Brands & Parapharmacie Offers')
+            : (isAr ? '🔥 عروض البقالة والتوفير الكبير (Top Brands & Épicerie)' : '🔥 Top Brands & Épicerie Deals'));
+
         html += `
           <div class="col-span-full mb-6">
             <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
               <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''}">
                 <span class="text-xl">🔥</span>
                 <div>
-                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${isAr ? 'أفضل المنتجات والعروض الكبرى' : 'Featured Products & Offers Strip'}</h3>
-                  <p class="text-[11px] text-slate-500">${isAr ? 'عروض حصرية وتخفيضات ممتازة' : 'Sélection vedette et réductions exclusives'}</p>
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${stripTitle}</h3>
+                  <p class="text-[11px] text-slate-500">${isAr ? 'عروض حصرية مع تخفيضات مباشرة' : 'Offres vedettes et réductions exclusives'}</p>
                 </div>
               </div>
               <span class="text-xs font-bold text-emerald-600 hidden sm:flex items-center">
@@ -489,35 +333,15 @@ async function loadStoresAndProducts(type, queryParams) {
         `;
       }
 
-      // 3. PRODUCTS GRID
-      const gridTitle = targetType === 'food'
-        ? (isAr ? 'الوجبات والأطباق المتاحة' : 'Plats & Menus Disponibles')
-        : (targetType === 'pharmacy'
-          ? (isAr ? 'منتجات الصيدلية والبارافارماسي المتاحة' : 'Produits & Soins Disponibles')
-          : (isAr ? 'المنتجات والمواد الغذائية المتاحة' : 'Produits Épicerie Disponibles'));
-
-      html += `
-        <div class="col-span-full mb-8">
-          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center">
-              <span class="w-3 h-3 rounded-full bg-emerald-600 me-2"></span> ${gridTitle} (${gridProducts.length})
-            </h3>
-          </div>
-          <div id="foodDishesGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
-            ${gridProducts.map(prod => renderFoodProductCard(prod)).join('')}
-          </div>
-        </div>
-      `;
-
-      // 4. STORES LIST
+      // 2. STORES LIST GRID ABOVE EVERYTHING
       const storeSectionTitle = targetType === 'food'
         ? (isAr ? 'مطاعم ومحلات الأكل في بوسكورة' : 'Restos & Snacks à Bouskoura')
         : (targetType === 'pharmacy'
           ? (isAr ? 'صيدليات ومحلات البارافارماسي في بوسكورة' : 'Pharmacies & Parapharmacies à Bouskoura')
-          : (isAr ? 'محلات البقالة والهوانت' : 'Épiceries & Hanout'));
+          : (isAr ? 'محلات البقالة والهوانت في بوسكورة' : 'Épiceries & Hanouts à Bouskoura'));
 
       html += `
-        <div class="col-span-full mt-6">
+        <div class="col-span-full">
           <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-200">
             <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''}">
               <span class="text-xl">🏪</span>
@@ -527,7 +351,7 @@ async function loadStoresAndProducts(type, queryParams) {
           </div>
 
           ${stores.length === 0 ? `
-            <p class="text-xs text-slate-400 py-4 text-center bg-white rounded-2xl border border-slate-100 p-6">${isAr ? 'لا توجد متاجر حالياً.' : 'Aucune boutique enregistrée pour le moment.'}</p>
+            <p class="text-xs text-slate-400 py-6 text-center bg-white rounded-2xl border border-slate-100 p-6">${isAr ? 'لا توجد متاجر حالياً.' : 'Aucune boutique enregistrée pour le moment.'}</p>
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 w-full">
               ${stores.map(store => renderStoreCard(store)).join('')}
@@ -540,7 +364,7 @@ async function loadStoresAndProducts(type, queryParams) {
     }
   } catch (err) {
     console.error('Error loading stores and products:', err);
-    grid.innerHTML = `<p class="col-span-full text-center text-red-500 py-8">Erreur de chargement des boutiques et plats.</p>`;
+    grid.innerHTML = `<p class="col-span-full text-center text-red-500 py-8">Erreur de chargement des boutiques.</p>`;
   }
 }
 
@@ -591,7 +415,7 @@ function renderFeaturedFoodCard(item, idx) {
           </span>
         </div>
 
-        <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-wider block truncate mb-0.5">${item.store_name || 'Resto Bouskoura'}</span>
+        <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-wider block truncate mb-0.5">${item.store_name || 'Commerce Bouskoura'}</span>
         <h4 class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-1 hover:text-emerald-600 transition leading-snug">
           <a href="/ad-details.html?id=${item.id}">${item.title}</a>
         </h4>
@@ -687,7 +511,7 @@ function renderStoreCard(store) {
             </div>
 
             <a href="/store.html?id=${store.id}" class="mt-2.5 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-xl text-xs text-center transition flex items-center justify-center space-x-1 shadow-xs">
-              <i class="fa-solid fa-notes-medical me-1.5"></i>
+              <i class="fa-solid fa-store me-1.5"></i>
               <span>${t('view_menu')}</span>
             </a>
           </div>

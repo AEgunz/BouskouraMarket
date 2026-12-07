@@ -170,8 +170,17 @@ async function loadMyStore(reqStoreId = null) {
     if (data.success && data.store) {
       myStore = data.store;
 
+      const storeCatType = (myStore.category_type || myStore.type || 'food').toLowerCase();
+      const storeTypeLabel = storeCatType === 'grocery'
+        ? 'ÉPICERIE & HANOUT 🛒'
+        : (storeCatType === 'pharmacy'
+          ? 'PHARMACIE & PARAPHARMACIE 💊'
+          : (storeCatType === 'custom-print'
+            ? 'IMPRIMERIE & CUSTOM PRINT 🖨️'
+            : 'FOOD & RESTOS 🍔'));
+
       document.getElementById('vendorStoreName').textContent = myStore.name;
-      document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura • ${myStore.opening_time || '09:00'} - ${myStore.closing_time || '23:00'}`;
+      document.getElementById('vendorStoreInfo').textContent = `${storeTypeLabel} • ${myStore.neighborhood}, Bouskoura • ${myStore.opening_time || '09:00'} - ${myStore.closing_time || '23:00'}`;
       if (myStore.logo) document.getElementById('vendorStoreLogo').src = myStore.logo;
 
       if (currentUser && currentUser.role === 'admin') {
@@ -186,8 +195,18 @@ async function loadMyStore(reqStoreId = null) {
       const allData = await allRes.json();
       if (allData.success && allData.stores.length > 0) {
         myStore = allData.stores[0];
+
+        const storeCatType = (myStore.category_type || myStore.type || 'food').toLowerCase();
+        const storeTypeLabel = storeCatType === 'grocery'
+          ? 'ÉPICERIE & HANOUT 🛒'
+          : (storeCatType === 'pharmacy'
+            ? 'PHARMACIE & PARAPHARMACIE 💊'
+            : (storeCatType === 'custom-print'
+              ? 'IMPRIMERIE & CUSTOM PRINT 🖨️'
+              : 'FOOD & RESTOS 🍔'));
+
         document.getElementById('vendorStoreName').textContent = myStore.name;
-        document.getElementById('vendorStoreInfo').textContent = `${(myStore.category_type || myStore.type || 'STORE').toUpperCase()} • ${myStore.neighborhood}, Bouskoura • ${myStore.opening_time || '09:00'} - ${myStore.closing_time || '23:00'}`;
+        document.getElementById('vendorStoreInfo').textContent = `${storeTypeLabel} • ${myStore.neighborhood}, Bouskoura • ${myStore.opening_time || '09:00'} - ${myStore.closing_time || '23:00'}`;
         if (myStore.logo) document.getElementById('vendorStoreLogo').src = myStore.logo;
 
         if (currentUser && currentUser.role === 'admin') {
@@ -294,6 +313,9 @@ function openEditStoreSettingsModal() {
   document.getElementById('editStoreFee').value = myStore.delivery_fee || 10;
   document.getElementById('editStoreDesc').value = myStore.description || '';
   document.getElementById('editStoreNeighborhood').value = myStore.neighborhood || 'Ville Verte';
+  if (document.getElementById('editStoreCategoryType')) {
+    document.getElementById('editStoreCategoryType').value = myStore.category_type || myStore.type || 'food';
+  }
   if (document.getElementById('editStoreOpeningTime')) document.getElementById('editStoreOpeningTime').value = myStore.opening_time || '09:00';
   if (document.getElementById('editStoreClosingTime')) document.getElementById('editStoreClosingTime').value = myStore.closing_time || '23:00';
   if (document.getElementById('editStoreDays')) document.getElementById('editStoreDays').value = myStore.opening_days || '7j/7';
@@ -323,6 +345,18 @@ function createEditStoreSettingsModalElement() {
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'اسم المتجر *' : 'Nom de la Boutique *'}</label>
           <input type="text" id="editStoreName" name="name" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'نوع النشاط التجاري / الفئة *' : 'Catégorie de Commerce *'}</label>
+          <select id="editStoreCategoryType" name="category_type" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800">
+            <option value="food">🍔 Food & Restaurants (Snacks, Pizza, Fait Maison)</option>
+            <option value="grocery">🛒 Épicerie & Hanout (Supermarché, Boucherie, Fruits)</option>
+            <option value="pharmacy">💊 Pharmacie & Parapharmacie (Cosmétiques, Soins)</option>
+            <option value="books">📚 Librairie & Papeterie (Fournitures, Livres)</option>
+            <option value="custom-print">🖨️ Imprimerie & Custom Print (T-Shirts, Mugs, Banderoles)</option>
+            <option value="retail">🛍️ E-commerce & Retail (Mode, Gadgets, Parfum)</option>
+          </select>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
