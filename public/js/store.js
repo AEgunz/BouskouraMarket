@@ -1,4 +1,4 @@
-// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices, Hover Image Slideshow, Modal Window Builders & Settings
+// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices, Instant Chat with Store Owner, Hover Image Slideshow, Modal Window Builders & Settings
 
 let currentStore = null;
 let activeStoreHoverTimers = {};
@@ -45,6 +45,35 @@ function stopHoverImageSlideshow(cardId, originalSrc) {
   const imgEl = document.getElementById(`card-img-${cardId}`);
   if (imgEl && originalSrc) {
     imgEl.src = originalSrc;
+  }
+}
+
+async function contactStoreOwner(ownerId) {
+  if (!currentUser) {
+    showAlert('Veuillez vous connecter pour contacter le vendeur.', 'error');
+    setTimeout(() => { window.location.href = '/login.html'; }, 1200);
+    return;
+  }
+
+  try {
+    const token = localStorage.getItem('token');
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/chat/start', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ seller_id: ownerId })
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      window.location.href = `/chat.html?chat_id=${data.chat_id}`;
+    } else {
+      showAlert(data.message, 'error');
+    }
+  } catch (err) {
+    showAlert('Erreur lors du démarrage du chat.', 'error');
   }
 }
 
@@ -178,7 +207,7 @@ async function handleCreateStoreSubmit(e) {
   }
 }
 
-// Load Store Profile with Real-time Open/Closed Status Evaluation
+// Load Store Profile with Real-time Open/Closed Status Evaluation & Direct Chat Button
 async function loadStoreProfile(storeId) {
   const container = document.getElementById('storeViewContainer');
   if (!container) return;
@@ -235,7 +264,13 @@ async function loadStoreProfile(storeId) {
           <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-16 sm:-mt-20 mb-4">
             <img src="${logoUrl}" class="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl object-cover border-4 border-white shadow-lg bg-white shrink-0">
 
-            <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''} shrink-0">
+            <div class="flex items-center space-x-2 ${isAr ? 'space-x-reverse' : ''} shrink-0 flex-wrap">
+              ${!isOwner ? `
+                <button onclick="contactStoreOwner(${currentStore.owner_id})" class="bg-slate-900 hover:bg-black text-white font-bold px-3.5 py-2.5 rounded-xl text-xs shadow transition flex items-center shrink-0">
+                  <i class="fa-regular fa-comments text-emerald-400 me-1.5"></i> ${isAr ? 'مراسلة البائع' : 'Chat Vendeur'}
+                </button>
+              ` : ''}
+
               ${isOwner ? `
                 <button onclick="openEditStoreSettingsModal()" class="bg-slate-900 hover:bg-black text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow transition flex items-center">
                   <i class="fa-solid fa-camera me-1.5 text-emerald-400"></i> ${isAr ? 'تعديل صورة الغلاف' : 'Modifier la Photo de Couverture'}
@@ -244,6 +279,7 @@ async function loadStoreProfile(storeId) {
                   <i class="fa-solid fa-plus-circle me-1"></i> ${isAr ? 'إضافة منتج' : 'Ajouter un produit'}
                 </button>
               ` : ''}
+
               <span class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-3 py-2 rounded-xl">
                 ${t('delivery')}: ${parseFloat(currentStore.delivery_fee).toFixed(0)} ${curr}
               </span>

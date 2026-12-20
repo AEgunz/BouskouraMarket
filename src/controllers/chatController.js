@@ -65,17 +65,28 @@ exports.getUnreadCount = async (req, res) => {
   }
 };
 
-// Start or get existing chat conversation for listing
+// Start or get existing chat conversation for listing or seller
 exports.startOrGetChat = async (req, res) => {
   try {
-    const { listing_id } = req.body;
+    const { listing_id, seller_id } = req.body;
     const buyerId = req.user.id;
 
-    if (!listing_id) {
-      return res.status(400).json({ success: false, message: 'ID d\'annonce requis.' });
+    let targetListingId = listing_id ? parseInt(listing_id) : null;
+    let targetSellerId = seller_id ? parseInt(seller_id) : null;
+
+    if (!targetListingId && targetSellerId) {
+      // Find the first listing by this seller
+      const [sellerListings] = await db.query('SELECT id FROM listings WHERE user_id = ? ORDER BY id DESC LIMIT 1', [targetSellerId]);
+      if (sellerListings.length > 0) {
+        targetListingId = sellerListings[0].id;
+      }
     }
 
-    const [listings] = await db.query('SELECT user_id, title FROM listings WHERE id = ?', [listing_id]);
+    if (!targetListingId) {
+      return res.status(400).json({ success: false, message: 'ID d\'annonce ou du vendeur requis.' });
+    }
+
+    const [listings] = await db.query('SELECT user_id, title FROM listings WHERE id = ?', [targetListingId]);
     if (listings.length === 0) {
       return res.status(404).json({ success: false, message: 'Annonce non trouvée.' });
     }
@@ -88,7 +99,7 @@ exports.startOrGetChat = async (req, res) => {
 
     const [existing] = await db.query(
       'SELECT id FROM chats WHERE listing_id = ? AND buyer_id = ? AND seller_id = ?',
-      [listing_id, buyerId, sellerId]
+      [targetListingId, buyerId, sellerId]
     );
 
     let chatId;
@@ -97,7 +108,7 @@ exports.startOrGetChat = async (req, res) => {
     } else {
       const [result] = await db.query(
         'INSERT INTO chats (listing_id, buyer_id, seller_id) VALUES (?, ?, ?)',
-        [listing_id, buyerId, sellerId]
+        [targetListingId, buyerId, sellerId]
       );
       chatId = result.insertId;
     }
@@ -105,7 +116,7 @@ exports.startOrGetChat = async (req, res) => {
     res.json({
       success: true,
       chat_id: chatId,
-      listing_id,
+      listing_id: targetListingId,
       seller_id: sellerId
     });
   } catch (error) {
@@ -140,8 +151,9 @@ exports.getChatMessages = async (req, res) => {
       WHERE l.id = ?
     `, [chat.listing_id]);
 
-    const listing = listings[0] || null;
-    if (listing) {
+    let listing = null;
+    if (listings.length > 0) {
+      listing = listings[0];
       listing.images = typeof listing.images === 'string' ? JSON.parse(listing.images) : listing.images;
     }
 
@@ -165,14 +177,14 @@ exports.getChatMessages = async (req, res) => {
   }
 };
 
-// Send a message or quick offer (REST fallback)
+// Send message & offer
 exports.sendMessage = async (req, res) => {
   try {
     const { chat_id } = req.params;
     const { message, offer_price } = req.body;
     const senderId = req.user.id;
 
-    if (!message && !offer_price) {
+    if (!message || !message.trim()) {
       return res.status(400).json({ success: false, message: 'Le message ne peut pas être vide.' });
     }
 
@@ -182,67 +194,75 @@ exports.sendMessage = async (req, res) => {
     }
 
     const chat = chats[0];
-    if (chat.buyer_id !== senderId && chat.seller_id !== senderId) {
-      return res.status(403).json({ success: false, message: 'Non autorisé.' });
-    }
-
-    let msgContent = message || '';
-    if (offer_price) {
-      msgContent = `💡 Offre de prix proposée: ${offer_price} MAD` + (message ? ` - ${message}` : '');
+    if (chat.buyer_id !== senderId && chat.seller_id !== senderId && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Accès non autorisé à cette discussion.' });
     }
 
     const [result] = await db.query(
       'INSERT INTO messages (chat_id, sender_id, message, offer_price, is_read) VALUES (?, ?, ?, ?, 0)',
-      [chat_id, senderId, msgContent, offer_price ? parseFloat(offer_price) : null]
+      [chat_id, senderId, message.trim(), offer_price ? parseFloat(offer_price) : null]
     );
 
-    const [newMessage] = await db.query(`
+    const messageId = result.insertId;
+
+    const [newMessageRows] = await db.query(`
       SELECT m.*, u.name as sender_name
       FROM messages m
       JOIN users u ON m.sender_id = u.id
       WHERE m.id = ?
-    `, [result.insertId]);
+    `, [messageId]);
+
+    const createdMsg = newMessageRows[0];
+    const recipientId = chat.buyer_id === senderId ? chat.seller_id : chat.buyer_id;
 
     res.status(201).json({
       success: true,
-      message: newMessage[0]
+      message: createdMsg,
+      recipientId
     });
   } catch (error) {
     console.error('Erreur sendMessage:', error);
-    res.status(500).json({ success: false, message: 'Erreur lors de l\'envoi.' });
+    res.status(500).json({ success: false, message: 'Erreur serveur.' });
   }
 };
 
-// Upload and send image in chat
+// Upload photo attachment in chat conversation
 exports.uploadChatImage = async (req, res) => {
   try {
     const { chat_id } = req.params;
     const senderId = req.user.id;
-    const images = req.processedImages || [];
 
-    if (images.length === 0) {
-      return res.status(400).json({ success: false, message: 'Aucune image envoyée.' });
+    if (!req.processedImages || req.processedImages.length === 0) {
+      return res.status(400).json({ success: false, message: 'Aucune image reçue.' });
     }
 
-    const imageUrl = images[0];
-    const msgContent = `<img src="${imageUrl}" class="w-full max-w-xs rounded-xl shadow-sm my-1 hover:opacity-95 transition cursor-pointer" onclick="window.open(this.src, '_blank')">`;
+    const imageUrl = req.processedImages[0];
+    const messageText = `📷 Image: ${imageUrl}`;
 
     const [result] = await db.query(
       'INSERT INTO messages (chat_id, sender_id, message, is_read) VALUES (?, ?, ?, 0)',
-      [chat_id, senderId, msgContent]
+      [chat_id, senderId, messageText]
     );
 
-    const [newMessage] = await db.query(`
+    const messageId = result.insertId;
+
+    const [newMessageRows] = await db.query(`
       SELECT m.*, u.name as sender_name
       FROM messages m
       JOIN users u ON m.sender_id = u.id
       WHERE m.id = ?
-    `, [result.insertId]);
+    `, [messageId]);
+
+    const createdMsg = newMessageRows[0];
+
+    const [chats] = await db.query('SELECT * FROM chats WHERE id = ?', [chat_id]);
+    const chat = chats[0];
+    const recipientId = chat ? (chat.buyer_id === senderId ? chat.seller_id : chat.buyer_id) : null;
 
     res.status(201).json({
       success: true,
-      message: newMessage[0],
-      imageUrl
+      message: createdMsg,
+      recipientId
     });
   } catch (error) {
     console.error('Erreur uploadChatImage:', error);

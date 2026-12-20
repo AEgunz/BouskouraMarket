@@ -1,4 +1,4 @@
-// Listing Page logic, Gallery Slider, Quick Filter Pills, Clean Top Promo Carousel, Hover Image Slideshow & Intelligent Category Search Mapping
+// Listing Page logic, Gallery Slider, Quick Filter Pills, Clean Top Promo Carousel, Hover Image Slideshow, Instant Chat & Intelligent Category Search Mapping
 
 let loadedCategories = [];
 let activeMode = 'classifieds';
@@ -689,7 +689,7 @@ function addFoodProductToCart(productId) {
   addToCart(storeObj, prod);
 }
 
-// RENDER CLASSIFIED ADS WITH AUTOMATIC MOUSE HOVER IMAGE SLIDESHOW
+// RENDER CLASSIFIED ADS WITH AUTOMATIC MOUSE HOVER IMAGE SLIDESHOW & INSTANT CHAT BUTTON
 function renderListingCard(item) {
   let imagesArr = [];
   try {
@@ -748,13 +748,20 @@ function renderListingCard(item) {
           </h3>
         </div>
 
-        <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-          <div class="text-xs sm:text-lg font-extrabold text-slate-900">
+        <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
+          <div class="text-xs sm:text-base font-extrabold text-slate-900">
             ${parseFloat(item.price).toLocaleString()} <span class="text-[9px] sm:text-xs font-semibold text-emerald-600">${curr}</span>
           </div>
-          <a href="/ad-details.html?id=${item.id}" class="text-[10px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-1 rounded-lg transition whitespace-nowrap">
-            ${t('see_offer')}
-          </a>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="contactSeller(${item.id})" title="${isAr ? 'مراسلة البائع' : 'Contacter le vendeur'}" class="text-[10px] sm:text-xs font-bold text-slate-700 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 px-2 py-1 rounded-lg transition whitespace-nowrap flex items-center border border-slate-200">
+              <i class="fa-regular fa-comments text-emerald-600 me-1"></i> <span class="hidden sm:inline">${isAr ? 'مراسلة' : 'Chat'}</span>
+            </button>
+
+            <a href="/ad-details.html?id=${item.id}" class="text-[10px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-1 rounded-lg transition whitespace-nowrap">
+              ${t('see_offer')}
+            </a>
+          </div>
         </div>
       </div>
     </div>
