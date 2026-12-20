@@ -108,6 +108,109 @@ exports.login = async (req, res) => {
   }
 };
 
+// Initiate Chat for Unauthenticated Guest using Phone Number
+exports.guestChatInit = async (req, res) => {
+  try {
+    const { phone, listing_id, seller_id } = req.body;
+
+    if (!phone || !phone.trim()) {
+      return res.status(400).json({ success: false, message: 'Veuillez entrer votre numéro de téléphone.' });
+    }
+
+    const cleanPhone = phone.trim().replace(/\s+/g, '');
+    let targetListingId = listing_id ? parseInt(listing_id) : null;
+    let targetSellerId = seller_id ? parseInt(seller_id) : null;
+
+    if (!targetListingId && targetSellerId) {
+      const [sellerListings] = await db.query('SELECT id FROM listings WHERE user_id = ? ORDER BY id DESC LIMIT 1', [targetSellerId]);
+      if (sellerListings.length > 0) {
+        targetListingId = sellerListings[0].id;
+      }
+    }
+
+    if (!targetListingId) {
+      return res.status(400).json({ success: false, message: 'ID d\'annonce ou du vendeur requis.' });
+    }
+
+    const [listings] = await db.query('SELECT user_id, title FROM listings WHERE id = ?', [targetListingId]);
+    if (listings.length === 0) {
+      return res.status(404).json({ success: false, message: 'Annonce introuvable.' });
+    }
+
+    const actualSellerId = listings[0].user_id;
+
+    // Check if user with this phone exists
+    const [existingUsers] = await db.query('SELECT * FROM users WHERE phone = ? OR phone = ?', [cleanPhone, phone.trim()]);
+    let user;
+
+    if (existingUsers.length > 0) {
+      user = existingUsers[0];
+    } else {
+      // Create new guest user with username based on phone number!
+      const guestName = `Visiteur (${cleanPhone})`;
+      const guestPassHash = await bcrypt.hash(`guest_${Date.now()}_${Math.random()}`, 10);
+
+      const [insertRes] = await db.query(
+        'INSERT INTO users (name, phone, neighborhood, password, role, status) VALUES (?, ?, "Bouskoura", ?, "user", "active")',
+        [guestName, cleanPhone, guestPassHash]
+      );
+
+      user = {
+        id: insertRes.insertId,
+        name: guestName,
+        phone: cleanPhone,
+        neighborhood: 'Bouskoura',
+        role: 'user',
+        status: 'active'
+      };
+    }
+
+    if (user.id === actualSellerId) {
+      return res.status(400).json({ success: false, message: 'Vous ne pouvez pas démarrer une discussion avec vous-même.' });
+    }
+
+    // Create or get existing chat
+    const [existingChats] = await db.query(
+      'SELECT id FROM chats WHERE listing_id = ? AND buyer_id = ? AND seller_id = ?',
+      [targetListingId, user.id, actualSellerId]
+    );
+
+    let chatId;
+    if (existingChats.length > 0) {
+      chatId = existingChats[0].id;
+    } else {
+      const [chatRes] = await db.query(
+        'INSERT INTO chats (listing_id, buyer_id, seller_id) VALUES (?, ?, ?)',
+        [targetListingId, user.id, actualSellerId]
+      );
+      chatId = chatRes.insertId;
+    }
+
+    // Generate JWT token for this user
+    const token = jwt.sign(
+      { id: user.id, name: user.name, phone: user.phone, neighborhood: user.neighborhood, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      maxAge: 7 * 24 * 60 * 60 * 1000
+    });
+
+    res.json({
+      success: true,
+      message: 'Discussion démarrée !',
+      token,
+      chat_id: chatId,
+      user: { id: user.id, name: user.name, phone: user.phone, neighborhood: user.neighborhood, role: user.role }
+    });
+  } catch (error) {
+    console.error('Erreur guestChatInit:', error);
+    res.status(500).json({ success: false, message: 'Erreur lors de l\'initialisation de la discussion: ' + error.message });
+  }
+};
+
 // Get Current User Profile
 exports.getMe = async (req, res) => {
   try {

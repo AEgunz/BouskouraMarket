@@ -1,4 +1,4 @@
-// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices, Instant Chat with Store Owner, Hover Image Slideshow, Modal Window Builders & Settings
+// Store Profile, Grouped Menu Sections, Real-time Open/Closed Status, Strikethrough Promo Prices, Instant Guest Phone Chat with Store Owner, Hover Image Slideshow, Modal Window Builders & Settings
 
 let currentStore = null;
 let activeStoreHoverTimers = {};
@@ -48,10 +48,92 @@ function stopHoverImageSlideshow(cardId, originalSrc) {
   }
 }
 
+function promptGuestPhoneContact(listingId, sellerId) {
+  const existingModal = document.getElementById('guestChatPromptModal');
+  if (existingModal) existingModal.remove();
+
+  const isAr = currentLang === 'ar';
+  const modalDiv = document.createElement('div');
+  modalDiv.id = 'guestChatPromptModal';
+  modalDiv.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+
+  modalDiv.innerHTML = `
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 fade-in ${isAr ? 'text-right' : 'text-left'}">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-comments"></i>
+          </div>
+          <h3 class="font-bold text-slate-900 text-base">${isAr ? 'مراسلة البائع فوراً' : 'Contacter le Vendeur'}</h3>
+        </div>
+        <button onclick="document.getElementById('guestChatPromptModal').remove()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+        ${isAr ? 'أدخل رقم هاتفك لبدء المحادثة المباشرة مع البائع الآن بدون الحاجة لإنشاء حساب:' : 'Entrez votre numéro de téléphone pour discuter directement avec le vendeur :'}
+      </p>
+
+      <form id="guestChatPromptForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${isAr ? 'رقم الهاتف *' : 'Numéro de Téléphone *'}</label>
+          <input type="tel" id="guestChatPhoneInput" required placeholder="06XXXXXXXX" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600">
+        </div>
+
+        <div class="flex space-x-2 pt-2">
+          <button type="button" onclick="document.getElementById('guestChatPromptModal').remove()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">
+            ${isAr ? 'إلغاء' : 'Annuler'}
+          </button>
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition flex items-center justify-center">
+            <i class="fa-solid fa-paper-plane me-1.5"></i> ${isAr ? 'بدء المحادثة' : 'Discuter'}
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modalDiv);
+
+  document.getElementById('guestChatPromptForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const phone = document.getElementById('guestChatPhoneInput').value.trim();
+    if (!phone) return;
+
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1.5"></i>...`;
+
+    try {
+      const res = await fetch('/api/auth/guest-chat-init', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, listing_id: listingId, seller_id: sellerId })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        currentUser = data.user;
+        localStorage.setItem('user', JSON.stringify(data.user));
+        localStorage.setItem('token', data.token);
+
+        modalDiv.remove();
+        window.location.href = `/chat.html?chat_id=${data.chat_id}`;
+      } else {
+        showAlert(data.message, 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+      }
+    } catch (err) {
+      showAlert('Erreur lors du démarrage du chat.', 'error');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalText;
+    }
+  });
+}
+
 async function contactStoreOwner(ownerId) {
   if (!currentUser) {
-    showAlert('Veuillez vous connecter pour contacter le vendeur.', 'error');
-    setTimeout(() => { window.location.href = '/login.html'; }, 1200);
+    promptGuestPhoneContact(null, ownerId);
     return;
   }
 
