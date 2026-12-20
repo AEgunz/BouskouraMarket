@@ -11,7 +11,10 @@ router.post('/', authenticateToken, uploadMultiple, processImages, storeControll
 router.put('/:id/settings', authenticateToken, uploadMultiple, processImages, storeController.updateStoreSettings);
 router.put('/:id/toggle-open', authenticateToken, storeController.toggleStoreOpenStatus);
 router.post('/:id/products', authenticateToken, uploadMultiple, processImages, storeController.addStoreProduct);
-router.post('/:id/orders', optionalAuth, storeController.placeStoreOrder);
+
+// Guest Checkout & Registered User Checkout Order Routes
+router.post('/orders', optionalAuth, uploadMultiple, processImages, storeController.placeStoreOrder);
+router.post('/:id/orders', optionalAuth, uploadMultiple, processImages, storeController.placeStoreOrder);
 router.get('/:id/orders', authenticateToken, storeController.getStoreOrders);
 
 module.exports = router;

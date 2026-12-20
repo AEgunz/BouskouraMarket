@@ -331,14 +331,24 @@ exports.addStoreProduct = async (req, res) => {
   }
 };
 
-// Place Local Delivery Order for Store
+// Place Local Delivery Order for Store (Supports both logged-in users AND Guest Visitors)
 exports.placeStoreOrder = async (req, res) => {
   try {
-    const { store_id, customer_name, customer_phone, delivery_address, neighborhood, notes, items, subtotal, delivery_fee, total_price, attachment_url } = req.body;
+    const store_id = req.body.store_id || req.params.id;
+    const { customer_name, customer_phone, delivery_address, neighborhood, notes, items, subtotal, delivery_fee, total_price } = req.body;
     const buyerId = req.user ? req.user.id : null;
 
-    if (!store_id || !customer_name || !customer_phone || !delivery_address || !neighborhood || !items || items.length === 0) {
-      return res.status(400).json({ success: false, message: 'Informations de livraison incomplètes.' });
+    if (!store_id || !customer_name || !customer_phone || !delivery_address || !neighborhood) {
+      return res.status(400).json({ success: false, message: 'Informations de livraison incomplètes. Veuillez remplir tous les champs.' });
+    }
+
+    let itemsArr = items;
+    if (typeof items === 'string') {
+      try { itemsArr = JSON.parse(items); } catch(e){ itemsArr = []; }
+    }
+
+    if (!itemsArr || itemsArr.length === 0) {
+      return res.status(400).json({ success: false, message: 'Votre panier est vide.' });
     }
 
     const [stores] = await db.query('SELECT * FROM stores WHERE id = ?', [store_id]);
@@ -352,32 +362,33 @@ exports.placeStoreOrder = async (req, res) => {
     if (scheduleInfo.computed_is_open === 0) {
       return res.status(400).json({
         success: false,
-        message: `Désolé, ${store.name} est actuellement FERMÉ et n'accepte pas de commande de livraison pour le moment. (${scheduleInfo.status_text_fr})`
+        message: `Désolé, ${store.name} est actuellement FERMÉ et n'accepte pas de commande de livraison pour le moment.`
       });
+    }
+
+    let attachmentUrl = null;
+    if (req.processedAttachment) {
+      attachmentUrl = req.processedAttachment;
+    } else if (req.processedImages && req.processedImages.length > 0) {
+      attachmentUrl = req.processedImages[0];
     }
 
     const [result] = await db.query(
       `INSERT INTO orders (store_id, buyer_id, customer_name, customer_phone, delivery_address, neighborhood, attachment_url, notes, items, subtotal, delivery_fee, total_price, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
-      [store_id, buyerId, customer_name.trim(), customer_phone.trim(), delivery_address.trim(), neighborhood.trim(), attachment_url || null, notes ? notes.trim() : null, JSON.stringify(items), parseFloat(subtotal), parseFloat(delivery_fee), parseFloat(total_price)]
+      [store_id, buyerId, customer_name.trim(), customer_phone.trim(), delivery_address.trim(), neighborhood.trim(), attachmentUrl, notes ? notes.trim() : null, JSON.stringify(itemsArr), parseFloat(subtotal || 0), parseFloat(delivery_fee || 10), parseFloat(total_price || 0)]
     );
 
     const orderId = result.insertId;
 
-    const [orders] = await db.query('SELECT * FROM orders WHERE id = ?', [orderId]);
-    const fullOrder = orders[0];
-    if (fullOrder) {
-      fullOrder.items = typeof fullOrder.items === 'string' ? JSON.parse(fullOrder.items) : fullOrder.items;
-    }
-
     res.status(201).json({
       success: true,
       message: 'Commande envoyée avec succès ! Le commerçant va traiter votre livraison.',
-      order: fullOrder
+      orderId
     });
   } catch (error) {
     console.error('Erreur placeStoreOrder:', error);
-    res.status(500).json({ success: false, message: 'Erreur lors du passage de la commande.' });
+    res.status(500).json({ success: false, message: 'Erreur lors du passage de la commande: ' + error.message });
   }
 };
 
